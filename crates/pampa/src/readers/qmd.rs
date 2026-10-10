@@ -119,7 +119,7 @@ fn read_impl<T: Write>(
     input_bytes: &[u8],
     _loose: bool,
     filename: &str,
-    mut output_stream: &mut T,
+    output_stream: &mut T,
     prune_errors: bool,
     parent_source_info: Option<quarto_source_map::SourceInfo>,
     file_id: Option<quarto_source_map::FileId>,
@@ -252,7 +252,7 @@ fn read_impl<T: Write>(
     // Create diagnostic collector and convert to Pandoc AST
     let mut error_collector = DiagnosticCollector::new();
     let mut result = match pandoc::treesitter_to_pandoc(
-        &mut output_stream,
+        &mut *output_stream,
         &tree,
         input_bytes,
         &context,
