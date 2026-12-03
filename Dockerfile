@@ -54,8 +54,9 @@ WORKDIR /build
 #   body.20260629c.soa.gz         -> /body.soa.gz   (BSO2; 20260629c re-bake:
 #     teeth → skeleton + per-vessel diameter boundary, no stray fat branches).
 #     Served AS body.soa.gz so /body picks it up; the old asset stays untouched.
-#   body.20260629c.v6helix.soa.gz -> the /helix wire (BSO2 ver 6 = F16 pos + a
-#     canonical Signed360 NORMAL column in one SoA), named by
+#   body.20261203.v6helix.soa.gz  -> the /helix wire (BSO2 ver 6 = F16 pos + a
+#     canonical Signed360 NORMAL column in one SoA; is_a zipper key + part_of
+#     EDG1 edge section, geometry identical to 20260629c), named by
 #     cockpit/public/body.manifest.json (helix_latest).
 #   berlin.helix.soa.gz           -> the /geo + /helix?scene=osm scene
 #     (manifest osm_latest); 92 MB, so release-hosted rather than in git.
@@ -81,7 +82,7 @@ ARG CURL_RETRY="--http1.1 --retry 8 --retry-all-errors --retry-max-time 180 --co
 ARG Q2_RELEASE=https://github.com/AdaWorldAPI/q2/releases/download/fma-body-soa-v3-v1
 RUN mkdir -p /assets \
  && curl -fSL $CURL_RETRY $Q2_RELEASE/body.20260629c.soa.gz         -o /assets/body.soa.gz \
- && curl -fSL $CURL_RETRY $Q2_RELEASE/body.20260629c.v6helix.soa.gz -o /assets/body.20260629c.v6helix.soa.gz \
+ && curl -fSL $CURL_RETRY $Q2_RELEASE/body.20261203.v6helix.soa.gz -o /assets/body.20261203.v6helix.soa.gz \
  && curl -fSL $CURL_RETRY $Q2_RELEASE/berlin.helix.soa.gz           -o /assets/berlin.helix.soa.gz \
  && ls -lh /assets
 
@@ -95,10 +96,10 @@ COPY --from=frontend /build/dist/ /build/q2/cockpit/dist/
 # Place the cached release assets into dist/. Local copy only — the download
 # happened in the cached layer above, so this costs nothing on a code commit.
 RUN cp /assets/body.soa.gz                     /build/q2/cockpit/dist/body.soa.gz \
- && cp /assets/body.20260629c.v6helix.soa.gz   /build/q2/cockpit/dist/body.20260629c.v6helix.soa.gz \
+ && cp /assets/body.20261203.v6helix.soa.gz   /build/q2/cockpit/dist/body.20261203.v6helix.soa.gz \
  && cp /assets/berlin.helix.soa.gz             /build/q2/cockpit/dist/berlin.helix.soa.gz \
  && ls -lh /build/q2/cockpit/dist/body.soa.gz \
-           /build/q2/cockpit/dist/body.20260629c.v6helix.soa.gz \
+           /build/q2/cockpit/dist/body.20261203.v6helix.soa.gz \
            /build/q2/cockpit/dist/berlin.helix.soa.gz
 
 # The Iceland DEM terrain bake (BSO2 ver 7 = F16 pos + Signed360 normal + per-vertex
