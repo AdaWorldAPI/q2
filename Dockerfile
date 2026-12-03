@@ -36,9 +36,9 @@ RUN apt-get update && apt-get install -y \
     ca-certificates lld zip unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Rust 1.98.1
+# Rust 1.100.1 (keep in step with rust-toolchain.toml)
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
-    sh -s -- -y --default-toolchain 1.99.0
+    sh -s -- -y --default-toolchain 1.100.1
 ENV PATH="/root/.cargo/bin:${PATH}"
 
 WORKDIR /build

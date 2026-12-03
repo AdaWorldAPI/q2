@@ -2,7 +2,7 @@
 name = "cockpit-server"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.1"
 description = "Single-binary graph notebook — live .qmd rendering via lance-graph + deno_core"
 
 [[bin]]
