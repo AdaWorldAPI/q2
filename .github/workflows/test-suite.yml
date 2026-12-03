@@ -82,8 +82,9 @@ jobs:
       #   [patch."…/lance-graph"] -> ../lance-graph/crates/lance-graph-contract
       #   [patch."…/OGAR"]        -> ../OGAR/crates/{ogar-vocab,ogar-class-view,
       #                              ogar-ontology,ogar-adapter-surrealql}
+      #   lance-graph's own members -> ../shakmaty (see that checkout below)
       #
-      # All four are public, so the default token clones them — the same
+      # All five are public, so the default token clones them — the same
       # pattern bake-osm.yml already uses for ndarray + lance-graph. Each takes
       # its own default branch (note ndarray's is `master`, not `main`).
       - uses: actions/checkout@v6
@@ -105,6 +106,14 @@ jobs:
         with:
           repository: AdaWorldAPI/OGAR
           path: OGAR
+          persist-credentials: false
+      # lance-graph's member hidden-state-twins-probe path-depends on
+      # ../../../shakmaty/shakmaty, and cargo loads lance-graph's whole
+      # workspace when it reads lance-graph-contract.
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/shakmaty
+          path: shakmaty
           persist-credentials: false
 
       # Fix mtimes IMMEDIATELY after checkout, before anything else
@@ -710,6 +719,14 @@ jobs:
         with:
           repository: AdaWorldAPI/OGAR
           path: OGAR
+          persist-credentials: false
+      # lance-graph's member hidden-state-twins-probe path-depends on
+      # ../../../shakmaty/shakmaty, and cargo loads lance-graph's whole
+      # workspace when it reads lance-graph-contract.
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/shakmaty
+          path: shakmaty
           persist-credentials: false
 
       - name: Set up Clang
