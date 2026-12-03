@@ -670,10 +670,39 @@ jobs:
     # wasm32-unknown-unknown. (The E0152 duplicate-lang-item conflict between
     # the prebuilt wasm32 sysroot and -Zbuild-std that this job originally
     # worked around no longer reproduces on the pinned toolchain.)
+    # Same layout as the test-suite job: q2 under `q2/`, the sibling repos
+    # beside it. Cargo loads every workspace member's manifest before it
+    # builds anything, so `-p pampa` still needs cockpit-server's path deps
+    # (../ndarray, ../openstreetmap-website-rs, ../lance-graph, ../OGAR).
+    defaults:
+      run:
+        working-directory: q2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
+          path: q2
           fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/openstreetmap-website-rs
+          path: openstreetmap-website-rs
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/ndarray
+          path: ndarray
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/lance-graph
+          path: lance-graph
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/OGAR
+          path: OGAR
+          persist-credentials: false
 
       - name: Set up Clang
         uses: egor-tensin/setup-clang@v1
@@ -695,6 +724,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: rust-wasm-tests
+          workspaces: q2
 
       - name: Install wasm-bindgen-cli
         run: cargo xtask dev-setup
@@ -702,13 +732,13 @@ jobs:
       - name: Run WASM tests
         run: |
           CC_wasm32_unknown_unknown=clang \
-          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
+          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
           cargo test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
             --no-default-features --features lua-filter -Zbuild-std=std,panic_unwind,panic_abort
 
       - name: Run quarto-core WASM tests
         run: |
           CC_wasm32_unknown_unknown=clang \
-          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
+          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
           cargo test -p quarto-core --test wasm_replay --target wasm32-unknown-unknown \
             -Zbuild-std=std,panic_unwind,panic_abort
