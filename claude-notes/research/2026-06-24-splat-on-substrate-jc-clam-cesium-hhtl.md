@@ -23,7 +23,7 @@ over-claims; the honest status:
    (origin: the operator's "zwei Schenkel" framing +
    `lance-graph/crates/bgz17/src/clam_bridge.rs:233-238` δ⁺/δ⁻ + `ndarray::hpc::clam`)
    — **not** in this knowledge transfer. The docs' only ClamTree linkage is an
-   explicitly **[H], NOT-wired** CHAODA *anomaly-scoring* map over contingency
+   explicitly **\[H\], NOT-wired** CHAODA *anomaly-scoring* map over contingency
    vectors — not a geometry tree whose leaf radius sizes a render gaussian. Treat
    CLAM-reach-sizing as a CANDIDATE, not doc-prescribed.
 
@@ -36,7 +36,7 @@ over-claims; the honest status:
    never geography** (`METHODS.md:57`). That warning bites when you tile a
    *semantic* metric (e.g. FMA system-distance) but cheat with geometry. For the
    body's literal GEOMETRY, **geometric Morton is correct** — 3D Tiles does exactly
-   this; the geometry *is* the metric. The [S]-rhyme would be claiming a geometric
+   this; the geometry *is* the metric. The \[S\]-rhyme would be claiming a geometric
    tile captures FMA *semantics*.
 
 4. **The CODE seam (does `cesium` ingest raw surfels or pre-built gaussians; does
@@ -130,7 +130,7 @@ per-triangle surfel ─→ CLAM reach ─→ jc::weyl sampling ─→ splat_neig
 
 ## Corrections to cite (do NOT re-derive these)
 
-1. **`jc::weyl` is Weyl *equidistribution*** (golden-ratio low-discrepancy
+1. **`jc::weyl` is Weyl equidistribution** (golden-ratio low-discrepancy
    sampling), **not** the eigenvalue-perturbation inequality. The genuine
    spectral-perturbation result (Weyl/Davis-Kahan on the Laplacian) lives in
    `perturbation-sim` (`perturbation.rs`, `eigen.rs`). Source:
@@ -170,8 +170,8 @@ splats — solid ivory bone, red muscle, no sequins, no fog (the Open 3D Man mat
 aesthetic). The other session reached the same conclusion independently (601,922-tri
 solid skeleton).
 
-- **Format:** SPM1 indexed mesh (vert 21 B [pos 3f|normal 3i8|rgb 3u8|opacity u8|node_row
-  u16] + tri 12 B [3× u32]); `crates/osint-bake/tools/bake_torso_mesh.py`.
+- **Format:** SPM1 indexed mesh (vert 21 B
+  `[pos 3f|normal 3i8|rgb 3u8|opacity u8|node_row u16]` + tri 12 B \[3× u32\]); `crates/osint-bake/tools/bake_torso_mesh.py`.
 - **Decimation:** vertex clustering, cell-averaged normals (= the smooth "curve-ruler"),
   reuses the is_a tissue classifier. **Highest quality = cell 3.6 mm = 1.40M tris (29 MB)**;
   web-weight coarsening (cell 5.5 mm = 831K) was REJECTED ("skull looks terrible").

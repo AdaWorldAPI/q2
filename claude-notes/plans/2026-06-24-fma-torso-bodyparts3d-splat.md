@@ -64,8 +64,8 @@ Notes:
 
 ## Follow-up PR — anisotropic + GUID-tag + map (branch claude/torso-anisotropic-map)
 
-- [x] **SPL2 format** (supersedes SPL1): hdr 40B [`SPL2`|count|node_count|radius|
-      bbox]; body 21B [pos 3f | normal 3i8 | rgb 3u8 | opacity u8 | node_row u16].
+- [x] **SPL2 format** (supersedes SPL1): hdr 40B `[SPL2|count|node_count|radius|bbox]`; body 21B
+      `[pos 3f | normal 3i8 | rgb 3u8 | opacity u8 | node_row u16]`.
       Helix-orderable + residual-ready (the codec PR slots in here).
 - [x] **Anisotropic surface-fit gaussians** ("connect the dots"): bake reads OBJ
       `vn` (BodyParts3D ships normals — free, no face traversal); render driver
@@ -144,7 +144,7 @@ not touch the Dockerfile.
       cockpit/public/torso-frames/. Verified in-cockpit: volumetric depth, colours
       preserved, no Warhol blob.
 
-### Prebuffer = the answer to BOTH (A) and (B)  [the user's insight]
+### Prebuffer = the answer to BOTH (A) and (B)  \[the user's insight\]
 The demo motion is a FIXED, periodic, deterministic camera rotation. So you neither
 ADAPT the framerate nor PREDICT motion frame-by-frame — you PRECOMPUTE the closed
 loop once and replay → every frame free → guaranteed 90 fps. This is exactly the

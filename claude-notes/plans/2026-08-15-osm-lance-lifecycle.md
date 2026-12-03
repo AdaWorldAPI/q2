@@ -206,7 +206,7 @@ retention as `everything - keep` once a grace period elapsed. Two problems:
    failed to enumerate, which is worse than not collecting at all.
 2. No mechanism in Phase A–C can actually *prove* an object is unreachable
    from every retained version. `plan_retention` now takes a
-   [`GcAuthority`]: `None` (Phases A–C — nothing may be deleted, full stop)
+   \[`GcAuthority`\]: `None` (Phases A–C — nothing may be deleted, full stop)
    or `LanceNativeReachability` (Phase D). `RetentionPlan` is
    `KeepOnly { keep, hold }` until all three gates open together — complete
    inventories, elapsed grace period, and `GcAuthority` — at which point it
@@ -322,91 +322,91 @@ actually observe the real system lands it.
 
 | Property | Phase-A contract probe | System falsifier (owed) |
 |---|---|---|
-| zero full-data traversal on warm boot | [x] `the_warm_boot_read_plan_names_only_small_seals` — the *plan* names no data object | [ ] Phase B/C: instrument the real boot path, assert bytes read are bounded by seal size |
-| access residue does not change semantic identity | [x] `access_residue_does_not_change_semantic_identity` | [ ] Phase C: run a real import, compact the dataset, assert the seal on disk is unchanged |
-| observed head later than publication | [x] `a_reconciled_retry_records_no_publication_version` | [ ] Phase C: assert against a real `Dataset::versions()` |
-| reconciled retry creates no second version | [x] constructing `Reconciled` applies the rule | [ ] Phase C: assert `Dataset::versions()` gained no entry across a real reconciled retry |
-| successful active→previous rotation | [x] `activation_rotates_active_to_previous` | [ ] Phase C: real activation, real filesystem/S3 state |
-| failed candidate preserves active AND previous | [x] `a_failed_candidate_never_disturbs_active_or_previous` | [ ] Phase C: real failure path |
-| stale completion cannot activate/fail a superseding candidate | [x] `a_stale_completion_cannot_activate_or_fail_the_superseding_candidate` (new — the concurrency case the first draft could not express) | [ ] Phase C: real concurrent imports |
-| pointer-last S3 publication | [x] `the_pointer_is_published_last_and_present_objects_are_not_re_uploaded` | [ ] Phase D: observe real S3 write order under a killed process |
-| ephemeral S3 activation gate | [x] `an_ephemeral_candidate_waits_for_s3_and_a_volume_does_not` | [ ] Phase D: real S3 state |
-| generic override is ephemeral unless durability is declared | [x] `a_generic_override_is_ephemeral_unless_durability_is_declared` (new) | [ ] Phase B: real env-var wiring |
-| retention keeps active/previous/seals; authorises no deletion in A–C | [x] `retention_keeps_everything_reachable_and_authorises_no_deletion_in_phase_a` | [ ] Phase D: real Lance-native reachability mechanism |
-| incomplete inventory ⇒ no deletion plan, ever | [x] `an_incomplete_inventory_produces_no_deletion_plan` (new) | [ ] Phase D |
-| bounded active+previous storage after cleanup | [x] proven inside the retention test above | [ ] Phase D |
-| unknown-head checkout of last clean | [x] `an_unexplained_later_head_serves_the_clean_checkout_and_reports_drift` | [ ] Phase C: real Lance history |
-| head behind clean is a replica problem, not drift (new) | [x] `a_head_behind_clean_is_a_replica_problem_not_a_drift`, `an_absent_clean_version_is_never_offered_as_a_checkout` | [ ] Phase D: real recovery path |
-| recovery hydrates before degrading (new) | [x] `recovery_hydrates_when_it_can_and_degrades_only_when_it_must` | [ ] Phase D |
-| layout incompatibility creates a new lineage | [x] `an_incompatible_layout_is_a_different_lineage` | — (pure identity property, no system half owed) |
-| first-create ambiguity | [x] `the_first_activation_has_no_previous`; `an_ambiguous_publication_seals_nothing` proves `Ambiguous ⇒ None` | [ ] Phase C/D: kill the process between commit and ack on a first create, restart, re-submit, assert exactly one version — `Ambiguous ⇒ None` is NOT this falsifier by itself |
-| telemetry failure does not affect serving | — not attempted this session | [ ] Phase B: no telemetry sink exists yet; open |
-| a marker match is a candidate, the tuple decides (new) | [x] `a_marker_match_with_a_different_tuple_is_a_conflict_not_a_reconcile` | [ ] Phase C: a real FNV collision (or a forced one) against real history |
-| digest casing cannot change identity (new) | [x] `digest_casing_cannot_change_the_import_identity` | — (pure identity property) |
-| region/bake id reject path traversal (new) | [x] `region_rejects_everything_that_could_escape_a_prefix_or_a_directory`, `bake_id_rejects_traversal_and_separators` | [ ] Phase C/D: a real S3 key built from a rejected value must never be attempted |
-| origin seal is internally non-contradictory (new) | [x] `an_origin_seal_is_internally_consistent_and_names_its_import` | — (pure identity property) |
-| default root is never the current directory (new) | [x] `the_default_root_is_absolute_and_never_the_current_directory` | — (pure identity property) |
+| zero full-data traversal on warm boot | \[x\] `the_warm_boot_read_plan_names_only_small_seals` — the *plan* names no data object | \[ \] Phase B/C: instrument the real boot path, assert bytes read are bounded by seal size |
+| access residue does not change semantic identity | \[x\] `access_residue_does_not_change_semantic_identity` | \[ \] Phase C: run a real import, compact the dataset, assert the seal on disk is unchanged |
+| observed head later than publication | \[x\] `a_reconciled_retry_records_no_publication_version` | \[ \] Phase C: assert against a real `Dataset::versions()` |
+| reconciled retry creates no second version | \[x\] constructing `Reconciled` applies the rule | \[ \] Phase C: assert `Dataset::versions()` gained no entry across a real reconciled retry |
+| successful active→previous rotation | \[x\] `activation_rotates_active_to_previous` | \[ \] Phase C: real activation, real filesystem/S3 state |
+| failed candidate preserves active AND previous | \[x\] `a_failed_candidate_never_disturbs_active_or_previous` | \[ \] Phase C: real failure path |
+| stale completion cannot activate/fail a superseding candidate | \[x\] `a_stale_completion_cannot_activate_or_fail_the_superseding_candidate` (new — the concurrency case the first draft could not express) | \[ \] Phase C: real concurrent imports |
+| pointer-last S3 publication | \[x\] `the_pointer_is_published_last_and_present_objects_are_not_re_uploaded` | \[ \] Phase D: observe real S3 write order under a killed process |
+| ephemeral S3 activation gate | \[x\] `an_ephemeral_candidate_waits_for_s3_and_a_volume_does_not` | \[ \] Phase D: real S3 state |
+| generic override is ephemeral unless durability is declared | \[x\] `a_generic_override_is_ephemeral_unless_durability_is_declared` (new) | \[ \] Phase B: real env-var wiring |
+| retention keeps active/previous/seals; authorises no deletion in A–C | \[x\] `retention_keeps_everything_reachable_and_authorises_no_deletion_in_phase_a` | \[ \] Phase D: real Lance-native reachability mechanism |
+| incomplete inventory ⇒ no deletion plan, ever | \[x\] `an_incomplete_inventory_produces_no_deletion_plan` (new) | \[ \] Phase D |
+| bounded active+previous storage after cleanup | \[x\] proven inside the retention test above | \[ \] Phase D |
+| unknown-head checkout of last clean | \[x\] `an_unexplained_later_head_serves_the_clean_checkout_and_reports_drift` | \[ \] Phase C: real Lance history |
+| head behind clean is a replica problem, not drift (new) | \[x\] `a_head_behind_clean_is_a_replica_problem_not_a_drift`, `an_absent_clean_version_is_never_offered_as_a_checkout` | \[ \] Phase D: real recovery path |
+| recovery hydrates before degrading (new) | \[x\] `recovery_hydrates_when_it_can_and_degrades_only_when_it_must` | \[ \] Phase D |
+| layout incompatibility creates a new lineage | \[x\] `an_incompatible_layout_is_a_different_lineage` | — (pure identity property, no system half owed) |
+| first-create ambiguity | \[x\] `the_first_activation_has_no_previous`; `an_ambiguous_publication_seals_nothing` proves `Ambiguous ⇒ None` | \[ \] Phase C/D: kill the process between commit and ack on a first create, restart, re-submit, assert exactly one version — `Ambiguous ⇒ None` is NOT this falsifier by itself |
+| telemetry failure does not affect serving | — not attempted this session | \[ \] Phase B: no telemetry sink exists yet; open |
+| a marker match is a candidate, the tuple decides (new) | \[x\] `a_marker_match_with_a_different_tuple_is_a_conflict_not_a_reconcile` | \[ \] Phase C: a real FNV collision (or a forced one) against real history |
+| digest casing cannot change identity (new) | \[x\] `digest_casing_cannot_change_the_import_identity` | — (pure identity property) |
+| region/bake id reject path traversal (new) | \[x\] `region_rejects_everything_that_could_escape_a_prefix_or_a_directory`, `bake_id_rejects_traversal_and_separators` | \[ \] Phase C/D: a real S3 key built from a rejected value must never be attempted |
+| origin seal is internally non-contradictory (new) | \[x\] `an_origin_seal_is_internally_consistent_and_names_its_import` | — (pure identity property) |
+| default root is never the current directory (new) | \[x\] `the_default_root_is_absolute_and_never_the_current_directory` | — (pure identity property) |
 
 ## Work items
 
 ### Phase A
 - [x] `RegionId`, `SourceBakeId`, `SourceManifestSha256` — validated identity
-      primitives (path-traversal-safe, casing-invariant)
+  primitives (path-traversal-safe, casing-invariant)
 - [x] `LineageId`, `ImportIdentity`, `OriginSeal` (internally consistent —
-      `layout` and `origin_import_id` are derived, not duplicated), `ImportSeal`
+  `layout` and `origin_import_id` are derived, not duplicated), `ImportSeal`
 - [x] `ImportId` (FNV-1a/64, deterministic) + `reconcile` (marker narrows,
-      tuple decides; `HashConflict` is permanent)
+  tuple decides; `HashConflict` is permanent)
 - [x] `PublicationOutcome` mirroring lance-graph `CommitOutcome`
 - [x] `Lifecycle` — **product** of `serving: Option<ServingSet>` and
-      `operation: Operation`, fenced by `Generation`; `LifecycleError` for
-      stale completions and completions with nothing in flight
+  `operation: Operation`, fenced by `Generation`; `LifecycleError` for
+  stale completions and completions with nothing in flight
 - [x] `HeadDecision` — drift AND head-behind (`ReplicaIncomplete`), with
-      `recover_behind` as the separate recovery decision
+  `recover_behind` as the separate recovery decision
 - [x] `KnownMaintenance` with `MaintenanceProvenance` (asserted vs verified)
 - [x] `StorageRoot` resolution (5 ordered candidates; only `RAILWAY_VOL` and a
-      probed `/volume01` are intrinsically `Volume`; candidates 1–2 need an
-      explicit `override_durability` or default to `Ephemeral`)
+  probed `/volume01` are intrinsically `Volume`; candidates 1–2 need an
+  explicit `override_durability` or default to `Ephemeral`)
 - [x] `ActivationPolicy` gate
 - [x] `plan_publication` (ordered S3 steps, pointer last)
 - [x] `VersionInventory` + `GcAuthority` + `RetentionPlan` (`KeepOnly` in
-      Phases A–C by construction; `Collectable` only in Phase D)
+  Phases A–C by construction; `Collectable` only in Phase D)
 - [x] `warm_verification_reads` (small seals only)
 - [x] contract probes for all of the above (see table)
 - [x] **correction pass** (2026-08-15, same session) — see § Correction pass;
-      re-ran the full `osm_lifecycle` test module after
+  re-ran the full `osm_lifecycle` test module after
 
 ### Phase B (observational only — landed this session)
 - [x] `OsmArtifactManager` with atomically replaceable `Arc`
-      (`crates/cockpit-server/src/osm_artifact_manager.rs`) — two independent
-      swaps: `ArcSwap<Lifecycle>` (real today) and `ArcSwapOption<ActiveArtifact>`
-      (deliberately an empty marker; Phase C fills it). **Purely additive**:
-      wired into `AppState` and constructed `absent()` at startup (no I/O), but
-      does NOT replace the four `OnceLock`s in `osm_features.rs`
-      (`SLAB_MMAP`/`BOOKS`/`CHAINS`/`SLAB_DIGEST`) — that swap needs real
-      hydration content to publish and is Phase C's job. Falsifier proven: a
-      reader holding an `Arc` from `current()`/`artifact()` before a
-      `publish_*` call keeps observing the old value after the call.
+  (`crates/cockpit-server/src/osm_artifact_manager.rs`) — two independent
+  swaps: `ArcSwap<Lifecycle>` (real today) and `ArcSwapOption<ActiveArtifact>`
+  (deliberately an empty marker; Phase C fills it). **Purely additive**:
+  wired into `AppState` and constructed `absent()` at startup (no I/O), but
+  does NOT replace the four `OnceLock`s in `osm_features.rs`
+  (`SLAB_MMAP`/`BOOKS`/`CHAINS`/`SLAB_DIGEST`) — that swap needs real
+  hydration content to publish and is Phase C's job. Falsifier proven: a
+  reader holding an `Arc` from `current()`/`artifact()` before a
+  `publish_*` call keeps observing the old value after the call.
 - [x] `/api/osm/status` — new route, reports the manager's lifecycle/artifact
-      snapshot + cgroup memory as JSON. Reads no map data; independent of the
-      existing `/api/osm/health` (which still reports the OnceLock state).
+  snapshot + cgroup memory as JSON. Reads no map data; independent of the
+  existing `/api/osm/health` (which still reports the OnceLock state).
 - [x] cgroup memory split — `read_cgroup_memory()` (Linux-gated per
-      `.claude/rules/cross-platform.md`, honest `None` fallback elsewhere),
-      pure `parse_cgroup_current`/`parse_cgroup_max` helpers.
+  `.claude/rules/cross-platform.md`, honest `None` fallback elsewhere),
+  pure `parse_cgroup_current`/`parse_cgroup_max` helpers.
 - [ ] **phase deltas** — deferred, not attempted. Tracking a memory delta
-      across a real phase transition needs a real transition to measure
-      across; there isn't one until Phase C's hydration exists. Recorded as
-      a named gap, not silently dropped.
+  across a real phase transition needs a real transition to measure
+  across; there isn't one until Phase C's hydration exists. Recorded as
+  a named gap, not silently dropped.
 - [x] listener/`/health` independent of hydration — **already true**, verified
-      rather than fixed: `health_handler` is static JSON with no OSM
-      reference, and OSM's OnceLocks are lazy (first-request-triggered), so
-      nothing on the startup/listener path touches map data either way.
+  rather than fixed: `health_handler` is static JSON with no OSM
+  reference, and OSM's OnceLocks are lazy (first-request-triggered), so
+  nothing on the startup/listener path touches map data either way.
 - [ ] a real `MaintenanceProvenance::LanceHistoryVerified` resolver — still
-      deferred to Phase C, as originally planned; nothing in this session
-      claims otherwise.
+  deferred to Phase C, as originally planned; nothing in this session
+  claims otherwise.
 
 ### Deferred, named
 - [ ] braid epic — **the `braid` CLI is not installed in this container**; the
-      work items above are the importable form.
+  work items above are the importable form.
 
 ## Correction pass (2026-08-15, same session)
 
@@ -591,33 +591,33 @@ unconditionally — never a hard failure, always a slower-but-correct
 degrade.
 
 - [x] `osm_slab_hydrate.rs`: a `<artifact>.verified` sidecar (mtime_nanos +
-      len + digest, one per line) written after every real successful
-      verification (download or cache-hit). `ensure_slab_local`'s cache-hit
-      branch checks the marker BEFORE calling `sha256_file`; a match skips
-      the read entirely, any mismatch (or missing marker) falls straight
-      through to today's unchanged `sha256_file` verify.
+  len + digest, one per line) written after every real successful
+  verification (download or cache-hit). `ensure_slab_local`'s cache-hit
+  branch checks the marker BEFORE calling `sha256_file`; a match skips
+  the read entirely, any mismatch (or missing marker) falls straight
+  through to today's unchanged `sha256_file` verify.
 - [x] `osm_lance.rs`: two new Lance schema-metadata keys
-      (`soa:slab_mtime_nanos`, `soa:slab_len`) written alongside the
-      existing `soa:slab_digest` at conversion time. `ensure_lance_local`
-      stats the slab (no read) and, if a dataset already exists whose
-      stored `(mtime, len)` match, resolves warm WITHOUT ever mmapping or
-      hashing the slab. Any mismatch falls through to the existing
-      mmap+`hash_slab`+`reopen_if_warm` path unchanged.
+  (`soa:slab_mtime_nanos`, `soa:slab_len`) written alongside the
+  existing `soa:slab_digest` at conversion time. `ensure_lance_local`
+  stats the slab (no read) and, if a dataset already exists whose
+  stored `(mtime, len)` match, resolves warm WITHOUT ever mmapping or
+  hashing the slab. Any mismatch falls through to the existing
+  mmap+`hash_slab`+`reopen_if_warm` path unchanged.
 - [x] Named limitation, not a bug: neither mechanism *self-heals* an
-      existing dataset/cache entry that predates this change, or one whose
-      mtime was touched without its content changing (e.g. a re-download of
-      byte-identical bytes). Those cases correctly fall back to the slower
-      hash-based path forever, until the artifact is genuinely rebuilt —
-      acceptable because the common steady-state case (an untouched volume
-      across ordinary redeploys) is exactly what the fast path targets, and
-      degrading to today's already-correct behavior costs nothing beyond
-      not yet getting the speedup.
+  existing dataset/cache entry that predates this change, or one whose
+  mtime was touched without its content changing (e.g. a re-download of
+  byte-identical bytes). Those cases correctly fall back to the slower
+  hash-based path forever, until the artifact is genuinely rebuilt —
+  acceptable because the common steady-state case (an untouched volume
+  across ordinary redeploys) is exactly what the fast path targets, and
+  degrading to today's already-correct behavior costs nothing beyond
+  not yet getting the speedup.
 - [x] TDD: reachability counters (`SLOW_PATH_HASH_ATTEMPTED` in
-      `osm_lance.rs`; the pre-existing `FADVISE_ATTEMPTED` in
-      `osm_slab_hydrate.rs`, since a skipped `sha256_file` call already
-      proves itself via that counter not incrementing), same discipline as
-      #135/#136 — RSS/cgroup accounting cannot see "skipped a read" any
-      more than it could see "evicted after a read".
+  `osm_lance.rs`; the pre-existing `FADVISE_ATTEMPTED` in
+  `osm_slab_hydrate.rs`, since a skipped `sha256_file` call already
+  proves itself via that counter not incrementing), same discipline as
+  #135/#136 — RSS/cgroup accounting cannot see "skipped a read" any
+  more than it could see "evicted after a read".
 
 **Verification.** Every falsifier confirmed via the same revert/restore TDD
 cycle as #135/#136 (`osm_lance.rs`'s `a_hot_boot_skips_the_full_slab_hash_

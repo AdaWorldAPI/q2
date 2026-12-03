@@ -149,7 +149,7 @@ branch of the vertex shader (GeoHelix VERT, `uSkin` path) + one bake fix:
 
 Also this round: **hue-preserving skin brighten** (operator: color "on the dark
 side"; satellite haze + atmospheric degradation + the eye idealizing diffuse
-morning light) — global luma p2→p98 stretch to [12,242] (NOT per-channel — that
+morning light) — global luma p2→p98 stretch to \[12,242\] (NOT per-channel — that
 would grey the red rock), gamma 0.94 shadow-open, sat ×1.12, warm bias
 (R×1.02/B×0.97): luma mean 108→139, warmth kept R155>G140>B89.
 

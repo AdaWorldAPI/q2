@@ -32,19 +32,19 @@ interchangeable and this plan does not attempt to unify them.
 
 - [x] Confirm no existing plan covers this wiring.
 - [x] Free disk headroom (`cargo clean` on lance-graph/target, 15 GB → 18 GB
-      free; user-approved).
+  free; user-approved).
 - [x] Build `osm-soa-bake`'s `bake` binary (`cargo +1.97.1 build --release
-      --bin bake`; needs rustc ≥1.95 for `ogar-osm`/`ogar-vocab`).
+  --bin bake`; needs rustc ≥1.95 for `ogar-osm`/`ogar-vocab`).
 - [x] Run the bake against the real Berlin extract (already downloaded,
-      `.claude/maps/berlin-latest.osm.pbf`, 98 MB):
-      2,525,052 rows → 1.20 GiB slab + 56 MB codebook sidecar, 38.2s wall.
-      Fits comfortably in the 18 GB free.
+  `.claude/maps/berlin-latest.osm.pbf`, 98 MB):
+  2,525,052 rows → 1.20 GiB slab + 56 MB codebook sidecar, 38.2s wall.
+  Fits comfortably in the 18 GB free.
 
 ## Phase 1 — `GET /api/osm/features/:z/:x/:y` in cockpit-server
 
 - [x] Add `osm-soa-bake` as a sibling path dependency
-      (`path = "../openstreetmap-website-rs"`), matching the existing
-      `../lance-graph`/`../OGAR` sibling convention in `q2/Cargo.toml`.
+  (`path = "../openstreetmap-website-rs"`), matching the existing
+  `../lance-graph`/`../OGAR` sibling convention in `q2/Cargo.toml`.
 - [x] New module `crates/cockpit-server/src/osm_features.rs`:
   - Slab path from an env var (`OSM_SLAB_PATH`, default unset ⇒ 503) —
     the slab is 1.2+ GB, far too large to commit or `include_dir!`-embed;
@@ -59,18 +59,18 @@ interchangeable and this plan does not attempt to unify them.
     (e.g. 5,000 rows) and report `total` vs `returned` so a dense tile is
     still honest about truncation.
 - [x] **TDD**: write the test before the handler body. Anti-vacuity test
-      per the original phase plan — build a small synthetic slab (same
-      pattern `slab.rs`'s own tests use) spanning ≥2 sibling tiles at a
-      given zoom, assert `tile_range` for adjacent tiles returns disjoint,
-      non-empty index ranges. Verify it fails against a stub that returns
-      the whole slab for every tile, then implement for real.
-      **Verified**: `cargo test -p cockpit-server osm_features` — 3/3
-      pass (`adjacent_tiles_return_disjoint_nonempty_ranges`,
-      `query_tile_recovers_the_rows_actually_in_range`,
-      `empty_slab_reports_total_zero_not_an_error`).
+  per the original phase plan — build a small synthetic slab (same
+  pattern `slab.rs`'s own tests use) spanning ≥2 sibling tiles at a
+  given zoom, assert `tile_range` for adjacent tiles returns disjoint,
+  non-empty index ranges. Verify it fails against a stub that returns
+  the whole slab for every tile, then implement for real.
+  **Verified**: `cargo test -p cockpit-server osm_features` — 3/3
+  pass (`adjacent_tiles_return_disjoint_nonempty_ranges`,
+  `query_tile_recovers_the_rows_actually_in_range`,
+  `empty_slab_reports_total_zero_not_an_error`).
 - [x] Register the route in `main.rs` next to the existing `/api/osm/*`
-      routes.
-- [~] `cargo build --workspace` + `cargo nextest run --workspace` —
+  routes.
+- \[~\] `cargo build --workspace` + `cargo nextest run --workspace` —
       **attempted twice, both failed with `ENOSPC`** (once at link time,
       once mid-compile writing rlibs for `lance-encoding`/`quarto-core`/
       `datafusion`/`geodatafusion`), even after repeated cleanup (see
@@ -90,9 +90,9 @@ interchangeable and this plan does not attempt to unify them.
       back before the turn needed to continue, so per auto-mode guidance
       I proceeded with the recommended option (accept scoped verification).
 - [ ] `cargo xtask verify --skip-hub-build` (Rust-only change, no
-      hub-client/WASM surface touched) — **not run**, same disk
-      constraint; `xtask verify` runs `cargo build --workspace` as its
-      first step.
+  hub-client/WASM surface touched) — **not run**, same disk
+  constraint; `xtask verify` runs `cargo build --workspace` as its
+  first step.
 
 **Disk note**: this environment's usable disk pool is far smaller than
 `df`'s nominal 252G suggests (real ceiling around 35-40G used). Linking
@@ -110,30 +110,30 @@ not always clean these up after a failed `cc`/`ld` invocation).
 ## Phase 2 — GUI overlay in `/osm`
 
 - [x] `osm::PAGE`'s client JS: fetch `/api/osm/features/:z/:x/:y` for
-      tiles in view, render as a point overlay on top of the raster
-      basemap (points only — ways/relations need the tag codebook,
-      deferred). Implemented as absolutely-positioned `.pt` dots
-      appended into the same `#tiles` element the raster `<img>`s use,
-      so they inherit its pan/zoom transform for free; positions are
-      computed in the same tile-pixel space as the tile images
-      (`lon2x`/`lat2y` scaled by 256), including the world-wrap offset
-      correction (`tx - wx`) so markers land under the correct repeated
-      world copy at low zoom / near ±180°. Per-tile fetches are cached
-      in a `Map` keyed by `z/x/y` and gated behind the toggle so nothing
-      fetches while the overlay is off.
+  tiles in view, render as a point overlay on top of the raster
+  basemap (points only — ways/relations need the tag codebook,
+  deferred). Implemented as absolutely-positioned `.pt` dots
+  appended into the same `#tiles` element the raster `<img>`s use,
+  so they inherit its pan/zoom transform for free; positions are
+  computed in the same tile-pixel space as the tile images
+  (`lon2x`/`lat2y` scaled by 256), including the world-wrap offset
+  correction (`tx - wx`) so markers land under the correct repeated
+  world copy at low zoom / near ±180°. Per-tile fetches are cached
+  in a `Map` keyed by `z/x/y` and gated behind the toggle so nothing
+  fetches while the overlay is off.
 - [x] Toggle to show/hide the feature overlay (mirrors the Garmin
-      drape's `features` toggle posture: opt-in, purely additive). Added
-      a `#feat` button next to the existing zoom/basemap controls, plus
-      a small status readout (`#featStatus`) reporting loading /
-      unavailable (503, `OSM_SLAB_PATH` unset) / `returned` vs `total`
-      (surfacing the server's truncation-honesty at `MAX_FEATURES_PER_TILE`)
-      states.
+  drape's `features` toggle posture: opt-in, purely additive). Added
+  a `#feat` button next to the existing zoom/basemap controls, plus
+  a small status readout (`#featStatus`) reporting loading /
+  unavailable (503, `OSM_SLAB_PATH` unset) / `returned` vs `total`
+  (surfacing the server's truncation-honesty at `MAX_FEATURES_PER_TILE`)
+  states.
 - [x] End-to-end verification per CLAUDE.md: run `q2-cockpit` with
-      `OSM_SLAB_PATH` set to the real baked Berlin slab, load `/osm` in a
-      browser (or headless screenshot), confirm real OSM points render at
-      Berlin and the tile-boundary behavior is visually sane. **DONE
-      2026-08-10 — see "Browser verification" below.** (Superseded note: — see the Phase-2 verification note below for what
-      was verified instead and why the live run didn't happen.
+  `OSM_SLAB_PATH` set to the real baked Berlin slab, load `/osm` in a
+  browser (or headless screenshot), confirm real OSM points render at
+  Berlin and the tile-boundary behavior is visually sane. **DONE
+  2026-08-10 — see "Browser verification" below.** (Superseded note: — see the Phase-2 verification note below for what
+  was verified instead and why the live run didn't happen.
 
 **Phase-2 verification note.** The live-browser run needs the
 `q2-cockpit` binary linked, which needs the same disk headroom that was
@@ -214,7 +214,7 @@ Observed — inspected, not inferred:
 | feature fetches after toggle | 49 | one per visible tile |
 | status text | `177963 of 2511097 features (tile cap hit)` | truncation reported honestly |
 | panel HEEL | **`0xc8e1`** | **the V3 oracle value, live in the browser** |
-| page errors | **[]** | no JS errors |
+| page errors | **\[\]** | no JS errors |
 
 `0xc8e1` is the number the Phase-3 falsifier asserts and the V1 code
 produced `0x624b` for. The migration is real in the running binary, not
@@ -244,9 +244,9 @@ corner". `total` vs `returned` is reported honestly, but the *shape* of
 what is returned is misleading in a way a count cannot convey.
 
 - [x] Fix (1/2): stride-sample rather than head-truncate — take every
-      `ceil(total / budget)`-th row so a decimated tile stays spatially
-      representative. `total`/`returned` semantics unchanged; only which rows
-      are chosen changes.
+  `ceil(total / budget)`-th row so a decimated tile stays spatially
+  representative. `total`/`returned` semantics unchanged; only which rows
+  are chosen changes.
 
 ### ⚠⚠ The above was only HALF the defect — and the first fix hid the other half
 
@@ -288,30 +288,30 @@ fix and confirm the test goes red*, which was not run before that test was
 written.
 
 - [x] Fix (2/2): `row_budget(z)` — the budget is **zoom-conditioned**, because
-      "how many features may I drop" is an LOD question and LOD is a function
-      of what the tile *is*, not a constant.
-      - `CITY_ZOOM_FLOOR = 13` — at or above, a tile is a place you are
-        looking at and is served **complete**. z13 is the slippy-conventional
-        city/district floor (z≤12 reads as metro-and-wider).
-      - `OVERVIEW_ROW_BUDGET = 100_000` — decimation target below the floor,
-        grounded in the one render capacity measured in this repo: the browser
-        run drew **177,963** markers with zero page errors.
-      - `CITY_ROW_CEILING = 400_000` — transport backstop only, far above
-        Berlin's densest z13 (~60k); if it ever fires, `returned < total`
-        reports it.
+  "how many features may I drop" is an LOD question and LOD is a function
+  of what the tile *is*, not a constant.
+  - `CITY_ZOOM_FLOOR = 13` — at or above, a tile is a place you are
+    looking at and is served **complete**. z13 is the slippy-conventional
+    city/district floor (z≤12 reads as metro-and-wider).
+  - `OVERVIEW_ROW_BUDGET = 100_000` — decimation target below the floor,
+    grounded in the one render capacity measured in this repo: the browser
+    run drew **177,963** markers with zero page errors.
+  - `CITY_ROW_CEILING = 400_000` — transport backstop only, far above
+    Berlin's densest z13 (~60k); if it ever fires, `returned < total`
+    reports it.
 
 - [x] Falsifiers, each verified to go **red** against the restored flat-5k
-      defect (`5000 of 10000 rows`):
-      - `a_city_zoom_tile_is_served_complete` — counts rows: a z14 tile with
-        10,000 rows (deliberately > the old 5k cap, asserted, so it cannot go
-        vacuous) must return **all** of them.
-      - `row_budget_is_zoom_conditioned_at_the_city_floor` — can-fire and
-        can-stay-silent on the same knob; a constant `row_budget` fails it.
-      - `a_decimated_overview_tile_samples_the_whole_curve_not_a_morton_prefix`
-        — the old coverage test, **re-scoped** to the selection *rule* at an
-        injected budget, and explicitly documented as no evidence of
-        completeness. It stayed green through the disable-the-fix run, which
-        is precisely why it must not be the gate.
+  defect (`5000 of 10000 rows`):
+  - `a_city_zoom_tile_is_served_complete` — counts rows: a z14 tile with
+    10,000 rows (deliberately > the old 5k cap, asserted, so it cannot go
+    vacuous) must return **all** of them.
+  - `row_budget_is_zoom_conditioned_at_the_city_floor` — can-fire and
+    can-stay-silent on the same knob; a constant `row_budget` fails it.
+  - `a_decimated_overview_tile_samples_the_whole_curve_not_a_morton_prefix`
+    — the old coverage test, **re-scoped** to the selection *rule* at an
+    injected budget, and explicitly documented as no evidence of
+    completeness. It stayed green through the disable-the-fix run, which
+    is precisely why it must not be the gate.
 
 **Not verified:** the boundary is set from Berlin-class density plus one
 measured tile; a denser bake (Jakarta, Tokyo) has not been measured, and the
@@ -358,41 +358,41 @@ mostly **deletion**, which is the workspace's standing "consume, never
 re-implement" rule.
 
 - [x] Re-point `osm_tiles.rs` at `osm_soa_bake::tms` — `lonlat_to_tile`,
-      `xyz_to_tms_y`, `morton64`, `point_to_tiers`, `tiers_of` — deleting
-      q2's 24-bit duplicates rather than widening them. Keep the local
-      `tile_url`/`sat_tile_url` helpers (genuinely q2's own).
+  `xyz_to_tms_y`, `morton64`, `point_to_tiers`, `tiers_of` — deleting
+  q2's 24-bit duplicates rather than widening them. Keep the local
+  `tile_url`/`sat_tile_url` helpers (genuinely q2's own).
 - [x] Widen `Hhtl` to 4 tiers (`heel/hip/twig/leaf`). Note the existing
-      field doc calls `twig` "Finest tier (the leaf tile)" — that comment
-      is the V1 tell and must go with the change.
+  field doc calls `twig` "Finest tier (the leaf tile)" — that comment
+  is the V1 tell and must go with the change.
 - [x] `/api/osm/locate` + `/api/osm/tile/:z/:x/:y` report the 4-tier
-      address; cockpit panel gains a 4th LEAF cell (it hardcodes a
-      3-column `.tier` grid + `#heel`/`#hip`/`#twig` today).
+  address; cockpit panel gains a 4th LEAF cell (it hardcodes a
+  3-column `.tier` grid + `#heel`/`#hip`/`#twig` today).
 - [x] **Falsifier, two-sided**: a point whose V1 and V3 addresses *differ*
-      (any point off the TMS-flip fixpoint) must now report the V3 value —
-      and `osm_tiles`'s tier output must equal `tms::point_to_tiers` for
-      the same lon/lat, so the endpoint and the slab can no longer drift.
-      A test asserting only "returns 4 tiers" is vacuous; assert equality
-      against the upstream oracle. Exact test to add (written, then
-      reverted — see the verification note below):
+  (any point off the TMS-flip fixpoint) must now report the V3 value —
+  and `osm_tiles`'s tier output must equal `tms::point_to_tiers` for
+  the same lon/lat, so the endpoint and the slab can no longer drift.
+  A test asserting only "returns 4 tiers" is vacuous; assert equality
+  against the upstream oracle. Exact test to add (written, then
+  reverted — see the verification note below):
 
-      ```rust
-      #[test]
-      fn hhtl_agrees_with_the_v3_substrate_oracle() {
-          for (name, lon, lat) in [
-              ("Berlin", 13.404954, 52.520008),
-              ("Reykjavik", -21.940022, 64.146575),
-              ("Sydney (southern — exercises the TMS Y-flip)", 151.2093, -33.8688),
-          ] {
-              let (_code, want) = osm_soa_bake::tms::point_to_tiers(lon, lat);
-              let (x, y) = lonlat_to_tile(lon, lat, HHTL_DEPTH);
-              let got = tile_to_hhtl(HHTL_DEPTH, x, y);
-              assert_eq!(got.heel, want.heel, "{name}: HEEL must equal the oracle");
-              assert_eq!(got.hip,  want.hip,  "{name}: HIP must equal the oracle");
-              assert_eq!(got.twig, want.twig, "{name}: TWIG must equal the oracle");
-              assert_eq!(got.leaf, want.leaf, "{name}: LEAF must equal the oracle");
-          }
+  ```rust
+  #[test]
+  fn hhtl_agrees_with_the_v3_substrate_oracle() {
+      for (name, lon, lat) in [
+          ("Berlin", 13.404954, 52.520008),
+          ("Reykjavik", -21.940022, 64.146575),
+          ("Sydney (southern — exercises the TMS Y-flip)", 151.2093, -33.8688),
+      ] {
+          let (_code, want) = osm_soa_bake::tms::point_to_tiers(lon, lat);
+          let (x, y) = lonlat_to_tile(lon, lat, HHTL_DEPTH);
+          let got = tile_to_hhtl(HHTL_DEPTH, x, y);
+          assert_eq!(got.heel, want.heel, "{name}: HEEL must equal the oracle");
+          assert_eq!(got.hip,  want.hip,  "{name}: HIP must equal the oracle");
+          assert_eq!(got.twig, want.twig, "{name}: TWIG must equal the oracle");
+          assert_eq!(got.leaf, want.leaf, "{name}: LEAF must equal the oracle");
       }
-      ```
+  }
+  ```
 
 **The divergence is MEASURED, not assumed.** Because `cockpit-server` is
 binary-only, its test binary cannot be linked in this environment (25-min
@@ -423,8 +423,8 @@ column exactly.
 > text above is the spec; land it *with* the implementation on a box that
 > can link the binary, and confirm it goes red-then-green.
 - [x] Once unified, `osm_features.rs`'s key-space warning becomes stale —
-      rewrite it to say the two now agree (do not silently delete it; it
-      records why they once didn't).
+  rewrite it to say the two now agree (do not silently delete it; it
+  records why they once didn't).
 
 **Payoff**: the cockpit's displayed address and the slab's row key become
 the *same* key, so clicking a point can address its actual rows — which is
@@ -507,15 +507,15 @@ exactly, and the local copy was deleted afterwards to reclaim disk.
 because it means the slab was *never* V1; only q2's display key is.
 
 - [ ] `OSM_SLAB_PATH` gains an S3 sibling: hydrate `s3://$BUCKET/<key>`
-      → `$RAILWAY_VOL/<name>.soa` once at boot, then mmap **from the
-      volume** (mmap needs a real file; S3 is the source, not the mapping
-      target). Absent creds ⇒ the existing 503, unchanged.
+  → `$RAILWAY_VOL/<name>.soa` once at boot, then mmap **from the
+  volume** (mmap needs a real file; S3 is the source, not the mapping
+  target). Absent creds ⇒ the existing 503, unchanged.
 - [ ] Checksum-pin the object the way `MedCare-rs`'s
-      `scripts/fetch-frontend-assets.sh` pins its assets — a URL bump must
-      require a checksum bump in the same edit; no unverified-fetch path.
+  `scripts/fetch-frontend-assets.sh` pins its assets — a URL bump must
+  require a checksum bump in the same edit; no unverified-fetch path.
 - [ ] Note: `/volume01` does **not** exist in the current sandbox
-      (`RAILWAY_VOL` is set, the mount is Railway-side only), so this leg
-      is verifiable only on deploy — say so rather than claiming it works.
+  (`RAILWAY_VOL` is set, the mount is Railway-side only), so this leg
+  is verifiable only on deploy — say so rather than claiming it works.
 
 ## The OGAR plug-and-play surface (operator pointer, 2026-08-10)
 
@@ -603,16 +603,16 @@ Declared capabilities, and what each already is in code:
    general licence.
 
 - [ ] **The bounded caveat — this verdict does NOT generalise.** The same
-      router serves ~35 routes on `0.0.0.0` with `CorsLayer::permissive()`
-      and no auth middleware (exhaustive grep over `cockpit-server/src` for
-      auth/token/bearer/jwt/session/role/permission/tenant: 137 matches,
-      **not one an authn/authz mechanism** — every `role` is a domain term,
-      every `token` a codebook/LLM token). `/api/clinical/reason` and
-      `/api/cpic/reason` (pharmacogenomics) are where a sensitivity question
-      is genuinely live. **Not assessed here; flagged, not ruled on.**
-      The real gap is request-scoped identity server-wide (`ActorContext`
-      exists in `lance_graph_contract::auth`; nothing *produces* one), which
-      is an authentication decision, not an osm-features-local omission.
+  router serves ~35 routes on `0.0.0.0` with `CorsLayer::permissive()`
+  and no auth middleware (exhaustive grep over `cockpit-server/src` for
+  auth/token/bearer/jwt/session/role/permission/tenant: 137 matches,
+  **not one an authn/authz mechanism** — every `role` is a domain term,
+  every `token` a codebook/LLM token). `/api/clinical/reason` and
+  `/api/cpic/reason` (pharmacogenomics) are where a sensitivity question
+  is genuinely live. **Not assessed here; flagged, not ruled on.**
+  The real gap is request-scoped identity server-wide (`ActorContext`
+  exists in `lance_graph_contract::auth`; nothing *produces* one), which
+  is an authentication decision, not an osm-features-local omission.
 
 **Anti-patterns this pins** (each burned upstream once, per
 `OGAR/.claude/knowledge/hotplug-consumer-migration.md`): no bespoke
@@ -722,14 +722,14 @@ Berlin-class bake. (The bound is itself slack: it assumes 64 adjacent
 maximum-density tiles, where the one measured z14 tile holds 15,016.)
 
 - [x] Build the hip-cell representative form for overview zooms and compare it
-      against the stride at equal budget — coverage, and what a user actually
-      loses. That comparison is what promotes `OVERVIEW_ROW_BUDGET` from
-      CONJECTURE, and it is the "dynamic compression bucket threshold" thread.
-      **Done in Phase 5** — generalised to a per-tile prefix depth rather than
-      fixed-at-hip (hip is the `zz=16` case); stride keeps 14/316 isolated
-      features at z8 where the cell form keeps 316/316.
+  against the stride at equal budget — coverage, and what a user actually
+  loses. That comparison is what promotes `OVERVIEW_ROW_BUDGET` from
+  CONJECTURE, and it is the "dynamic compression bucket threshold" thread.
+  **Done in Phase 5** — generalised to a per-tile prefix depth rather than
+  fixed-at-hip (hip is the `zz=16` case); stride keeps 14/316 isolated
+  features at z8 where the cell form keeps 316/316.
 - [ ] Re-measure `CITY_ZOOM_FLOOR` against a denser extract than Berlin before
-      treating 13 as anything but a policy floor.
+  treating 13 as anything but a policy floor.
 
 M4's result recorded upstream in `lance-graph/.claude/knowledge/bf16-hhtl-terrain.md`
 per that file's update protocol, scoped explicitly to the OSM point-feature
@@ -786,7 +786,7 @@ Two things worth keeping from this table:
   input.
 
 - [x] Build the hip-cell representative form and compare against the stride at
-      equal budget. `OVERVIEW_ROW_BUDGET`'s METHOD is no longer CONJECTURE.
+  equal budget. `OVERVIEW_ROW_BUDGET`'s METHOD is no longer CONJECTURE.
 
 ### ⚠ The browser caught a second wrong number — mine again
 
@@ -816,12 +816,12 @@ supports (measured working below), so it is recorded rather than fixed in this
 pass.
 
 - [x] `render()` is O(tiles x markers) — rebuild incrementally, or diff, rather
-      than clearing `#tiles` on every tile arrival. **Done in the same phase**
-      — `paintFeatures()` + `drawnCells`, measured 1,550,957 -> 64,707 appends
-      (23.97x -> 1.00x), wall-clock 1.72x, behaviour identical.
+  than clearing `#tiles` on every tile arrival. **Done in the same phase**
+  — `paintFeatures()` + `drawnCells`, measured 1,550,957 -> 64,707 appends
+  (23.97x -> 1.00x), wall-clock 1.72x, behaviour identical.
 - [ ] The viewport bound is the honest one; `OVERVIEW_ROW_BUDGET` is its
-      per-tile share at one window size. A budget derived from the actual
-      tiles-in-view count would not drift with window size.
+  per-tile share at one window size. A budget derived from the actual
+  tiles-in-view count would not drift with window size.
 
 ### The web POC — end-to-end, browser-verified
 
@@ -854,7 +854,7 @@ proven to render independently of the external raster basemap):
 | status text | `64707 of 2511097 features (tile cap hit)` | truncation reported honestly |
 | panel HEEL | **`0xc8e1`** | the V3 oracle value, live (V1 gave `0x624b`) |
 | panel z/x/y | `12 / 2201 / 1343` | click -> `/api/osm/locate` round-trip |
-| page errors | **[]** | none |
+| page errors | **\[\]** | none |
 
 Screenshot inspected: markers cover the viewport edge to edge with no corner
 clumping (the original z14 defect), and the black gaps are real absences —
@@ -908,7 +908,7 @@ since `drawnCells` could plausibly have broken repaint:
 | toggle on | 64,707 | |
 | pan one tile | 59,845 | new grid, correctly repainted |
 | zoom in to z13 | **285,821** | city zoom -> COMPLETE tiles |
-| page errors | **[]** | throughout |
+| page errors | **\[\]** | throughout |
 
 - [x] `render()` is O(tiles x markers) — fixed; incremental paint, 24x -> 1x.
 

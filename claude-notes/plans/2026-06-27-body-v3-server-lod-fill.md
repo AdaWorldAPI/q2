@@ -54,7 +54,7 @@ KeepCoarse/Refine/ProjectExact/RenderExact), cascade_blocks}`, `project::Camera`
 
 ### Phase D — server endpoint + streaming viewer
 - [ ] `cockpit-server`: dep ndarray `features=["std","splat3d"]`; `/api/body/lod`
-  (POST camera {view,fx,fy,w,h}) → `cascade_blocks` → assemble selected (concept,LOD)
+  (POST camera `{view,fx,fy,w,h}`) → `cascade_blocks` → assemble selected (concept,LOD)
   blocks → SPM1 stream.
 - [ ] `BodyV3.tsx`: thin — throttled orbit posts the camera; swap the streamed mesh.
   Drop the full 168 MB client fetch.

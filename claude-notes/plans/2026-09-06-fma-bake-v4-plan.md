@@ -2,7 +2,7 @@
 
 > Status: PROPOSAL. Nothing here is scheduled. Every claim carries the command
 > or file:line that produced it; unmeasured items are labelled CONJECTURE.
-> Written against q2 @ HEAD (shallow clone — see C-7 on what that limits).
+> Written against q2 at HEAD (shallow clone — see C-7 on what that limits).
 
 ## 0. Why a v4 at all
 
@@ -19,7 +19,7 @@ it has been invisible to a green build and a correct-looking body.
 
 ## 1. Findings (measured)
 
-### F-1 — Identity is minted three ways, one of them order-dependent  [BLOCKING]
+### F-1 — Identity is minted three ways, one of them order-dependent  \[BLOCKING\]
 
 | producer | identity expression | content-stable? |
 |---|---|---|
@@ -36,7 +36,7 @@ Consequence: a `(classid, tiers, identity)` key minted by one producer does not
 resolve in the other's output. Any cross-bake join (mesh ↔ anchor ↔ label) is
 currently unsound and only appears to work because each consumer reads one bake.
 
-### F-2 — ⊘ REFUTED by P-2/P-3 measurement, see §9.3  [WITHDRAWN]
+### F-2 — ⊘ REFUTED by P-2/P-3 measurement, see §9.3  \[WITHDRAWN\]
 
 > **This finding is wrong.** Both mint paths assert with a message naming their
 > width; there is no silent wrap. The text below is kept as the original claim.
@@ -47,7 +47,7 @@ slot is `identity_v2: u16`. At 1,658 concepts this never fires; at >65,536 it
 wraps silently. Same shape as the OBO V3/V1 false-green (60,478 rows → 658
 apparent identities). No assertion guards it.
 
-### F-3 — part_of is a DAG upstream; the cascade consumes a tree  [OPEN]
+### F-3 — part_of is a DAG upstream; the cascade consumes a tree  \[OPEN\]
 
 Measured on `AdaWorldAPI/BodyParts3D` (version **3.0**),
 `assets/BodyParts3D_data/conventional_part_of.txt`:
@@ -65,21 +65,23 @@ spanning tree by first-parent-wins. If so, 35% of concepts are being addressed
 under one arbitrary parent. This is NOT yet proven — the two numbers come from
 different dataset versions and are not directly comparable.
 
-### F-4 — Laterality ships as an edge table and is not consumed  [OPEN]
+### F-4 — Laterality ships as an edge table and is not consumed  \[OPEN\]
 
 `composite_parts.txt`: 12,530 composite→primitive edges. **8,265 (66%)** have a
 primitive whose name is the composite's name plus an axis word:
 
-    right 3871  left 3849  proximal 311  distal 310  lateral 287  posterior 256
-    anterior 250  superior 248  lower 239  upper 236  medial 196  inferior 192
-    dorsal 34
+```
+right 3871  left 3849  proximal 311  distal 310  lateral 287  posterior 256
+anterior 250  superior 248  lower 239  upper 236  medial 196  inferior 192
+dorsal 34
+```
 
 The bake reads neither this file nor any axis concept: zero hits for
 `dorsal|ventral|anterior|posterior|superior|inferior|lateral|medial` across
 `bake_body_v3.py`, `bake_body_soa.py`, `body.rs`. Laterality survives only
 inside label strings, where it is unaddressable.
 
-### F-5 — `is_a` is populated and unused for addressing  [OPEN]
+### F-5 — `is_a` is populated and unused for addressing  \[OPEN\]
 
 2,905 nodes, root "anatomical entity", max depth 20, max children 32. The V3
 key rails are `part_of : is_a` (le-contract L1), i.e. the layout has a byte
@@ -87,7 +89,7 @@ lane for is_a per tier — but `body.rs:107-118` fills all six tiers from the
 `is_a` ancestor **sibling-rank** chain and nothing from part_of. The rails are
 carrying one relation in both axes.
 
-### F-6 — Depth exceeds the addressable tiers  [OPEN — figures replaced, see §9.4]
+### F-6 — Depth exceeds the addressable tiers  \[OPEN — figures replaced, see §9.4\]
 
 > ⚠ The "max depth 16" below is **withdrawn**: measured 9 (shortest) / 12
 > (longest) on 3.0. Overflow is 4.99% or 50.43% depending on which depth is
@@ -111,7 +113,7 @@ rejects. The shape of the finding is unchanged (the tree is deeper than the key)
 but the magnitude is not yet trustworthy at the pinned convention. **P-1 must
 report the depth histogram, not just the max**, and D-4 is sized from that.
 
-### F-7 — Upstream deliberately rejected the version we bake from  [CONTEXT]
+### F-7 — Upstream deliberately rejected the version we bake from  \[CONTEXT\]
 
 `AdaWorldAPI/BodyParts3D` README: *"The latest version 4.0, although more
 complete, was not chosen as it appears to have intersecting skin/muscle areas."*
@@ -119,7 +121,7 @@ Our bakes read 4.0 (`bake_body_v3.py:139-140`). The 20260629b/c re-bakes were
 both spent on classification overlap (connective structures floating in ORGAN
 and SKIN, teeth outside skeleton). Not proof of a common cause; enough to check.
 
-### F-8 — Two group-membership mechanisms already exist  [DESIGN]
+### F-8 — Two group-membership mechanisms already exist  \[DESIGN\]
 
 - `lance-graph/.claude/v3/soa_layout/le-contract.md:57` — **L2 facet
   `6 × (8:8)` `memberof : members`**, a sanctioned carving.
@@ -130,7 +132,7 @@ Both address many-to-many. A v4 that needs group semantics must pick one, not
 add a third. The materialized hub node is already ruled out
 (`osint_gotham.rs:1081-1087`): *"A materialized hub cannot dock as an edge."*
 
-### F-9 — Prior art solved F-3/F-4 with relation types, not extra nodes  [CONTEXT]
+### F-9 — Prior art solved F-3/F-4 with relation types, not extra nodes  \[CONTEXT\]
 
 Pommert et al., *Medical Image Analysis* 5(3) 2001 (VOXEL-MAN/InnerOrgans, 650
 constituents / >2000 relations over the Visible Human):
@@ -331,7 +333,7 @@ three; it does not add a fourth.**
   read path today; it is a consumer of whichever addressing v4 settles on, not
   an input to it.
 
-### 6.5 One doc-drift found while checking the above  [DOC-ONLY]
+### 6.5 One doc-drift found while checking the above  \[DOC-ONLY\]
 
 `.claude/v3/soa_layout/tenants.md:88` describes the `Full = 3` preset as
 *"all 15 tenants 0–14 (Meta … `CausalWitness`)"*. The tenant table in the same
@@ -384,10 +386,12 @@ has no owning decision at all.
 F-1 is BLOCKING and independent — D-1a can land before any probe. Everything
 else has a gate:
 
-    P-1 ──gates──▶ D-2 (F-3, F-5)
-    P-4 ──sizes──▶ D-3 (F-4)
-    P-5 ──gates──▶ D-5 (F-7)
-    P-2, P-3 ─────▶ quantify and falsify F-1 (evidence, not a gate on D-1a)
+```
+P-1 ──gates──▶ D-2 (F-3, F-5)
+P-4 ──sizes──▶ D-3 (F-4)
+P-5 ──gates──▶ D-5 (F-7)
+P-2, P-3 ─────▶ quantify and falsify F-1 (evidence, not a gate on D-1a)
+```
 
 D-1a plus the F-2 guard is therefore the only work in this plan that could
 begin today. Everything else waits on a measurement, and the plan's §4 rule
@@ -777,7 +781,7 @@ Consequences for the bake:
   costs nothing in the §10 mask chain; only its computed extent is many2many.
 
 Worked example (operator: *"sternum connective tissue(n) > lunge, herz
-<aorta hub>"*), traced in the data:
+\<aorta hub\>"*), traced in the data:
 
 ```
 sternum → anterior chest → middle mediastinum → heart        (3 hops)

@@ -110,157 +110,157 @@ just with a variable-length Arrow column instead of `FixedSizeBinaryArray`:
 ## Checklist
 
 - [x] `openstreetmap-website-rs`: add a borrowing entry-iterator to
-      `chains.rs` (`Chains::iter() -> impl Iterator<Item = (u32, &[u8])>`)
-      — zero-copy, yields RAW undecoded record bytes per ordinal in
-      ascending storage order. `decode_chain` promoted from private to
-      `pub` so a consumer holding raw bytes read back from elsewhere
-      (Lance) decodes through the SAME function `Chains::get` uses
-      internally — one codec, one place, per the module's own doctrine.
-      **Books needed no equivalent change**: `IdentityCodebook::key(u32)
-      -> Option<&str>` (`lance-graph-contract`) already borrows —
-      `(0..book.len() as u32).filter_map(|o| book.key(o))` was already a
-      zero-copy per-ordinal walk with no new API needed. TDD: 2 new tests
-      in `chains.rs` (`iter_yields_raw_records_that_decode_to_the_same_chains_as_get`
-      — cross-checks ascending storage order AND per-ordinal agreement
-      with `get()`, not just that it compiles; `iter_on_an_empty_chains_file_yields_nothing`).
-      Verified indirectly (see below) rather than via the sibling crate's
-      own standalone `cargo test` — see the disk-constraint note below.
+  `chains.rs` (`Chains::iter() -> impl Iterator<Item = (u32, &[u8])>`)
+  — zero-copy, yields RAW undecoded record bytes per ordinal in
+  ascending storage order. `decode_chain` promoted from private to
+  `pub` so a consumer holding raw bytes read back from elsewhere
+  (Lance) decodes through the SAME function `Chains::get` uses
+  internally — one codec, one place, per the module's own doctrine.
+  **Books needed no equivalent change**: `IdentityCodebook::key(u32)
+  -> Option<&str>` (`lance-graph-contract`) already borrows —
+  `(0..book.len() as u32).filter_map(|o| book.key(o))` was already a
+  zero-copy per-ordinal walk with no new API needed. TDD: 2 new tests
+  in `chains.rs` (`iter_yields_raw_records_that_decode_to_the_same_chains_as_get`
+  — cross-checks ascending storage order AND per-ordinal agreement
+  with `get()`, not just that it compiles; `iter_on_an_empty_chains_file_yields_nothing`).
+  Verified indirectly (see below) rather than via the sibling crate's
+  own standalone `cargo test` — see the disk-constraint note below.
 - [x] q2: **no new Cargo dependency** — confirmed; `lance` and
-      `lance_graph_contract` are already in `cockpit-server/Cargo.toml`,
-      nothing added.
+  `lance_graph_contract` are already in `cockpit-server/Cargo.toml`,
+  nothing added.
 - [x] q2: new `osm_chains_books_lance.rs` — the write/read primitives
-      (`write_ordinal_blob_dataset`, `OrdinalIndex`, `take_by_row_index`,
-      `take_by_ordinal_sparse`), same `lance::dataset::Dataset` +
-      `WriteParams` recipe as `osm_lance.rs::write_lance`. **The
-      sparse-vs-dense-ordinal addressing split (see module doc) was
-      found and fixed during TDD** — an early draft assumed ordinal ==
-      row position uniformly, which is true for Books (dense
-      codebook ordinals) but FALSE for Chains (sparse — only tagged
-      ways get an entry); a deliberately gapped fixture
-      (ordinals 7/42/1000/1001) is what caught it.
+  (`write_ordinal_blob_dataset`, `OrdinalIndex`, `take_by_row_index`,
+  `take_by_ordinal_sparse`), same `lance::dataset::Dataset` +
+  `WriteParams` recipe as `osm_lance.rs::write_lance`. **The
+  sparse-vs-dense-ordinal addressing split (see module doc) was
+  found and fixed during TDD** — an early draft assumed ordinal ==
+  row position uniformly, which is true for Books (dense
+  codebook ordinals) but FALSE for Chains (sparse — only tagged
+  ways get an entry); a deliberately gapped fixture
+  (ordinals 7/42/1000/1001) is what caught it.
 - [x] q2: `ensure_chains_lance_local(chains_path) -> Option<(PathBuf,
-      OrdinalIndex)>` and `ensure_books_lance_local(books_path) ->
-      Option<[PathBuf; 4]>` — the actual boot-time conversion functions.
-      Chains: reads the local (already S3-hydrated) `.chains` file,
-      stores each entry's RAW encoded bytes via `Chains::iter()` (never
-      decode-then-re-encode), writes one Lance dataset, returns the
-      `OrdinalIndex` the sparse case needs. Books: reads the local
-      `.books` file, writes FOUR sibling Lance datasets — one per
-      codebook (`region.identities.lance` / `.tag_keys.lance` /
-      `.tag_values.lance` / `.labels.lance`) — since each is its own
-      dense `0..len` ordinal space (no index needed, row position IS the
-      ordinal). Both degrade to `None` on any failure (missing file,
-      malformed sidecar, Lance write failure) — best-effort, never a hard
-      dependency; the existing eager-`Vec` read path keeps working
-      unaffected. 7 tests total, all green — the 3 primitive tests above
-      plus 4 new: `ensure_chains_lance_local_round_trips_a_real_chains_sidecar`
-      (builds a real `.chains` file via `osm_soa_bake::chains::write_chains`
-      with a deliberately gapped ordinal space, converts it, and proves
-      every ordinal decodes to EXACTLY what `Chains::get()` returns on the
-      original bytes — this is what verifies the sibling-repo `iter()` +
-      `decode_chain` change end-to-end, see the note above),
-      `ensure_books_lance_local_round_trips_all_four_dense_codebooks`
-      (all four books, including a UTF-8 multibyte label — "Hauptstraße"
-      — round-tripping byte-for-byte), plus the pre-existing
-      `dense_ordinals_...`/`sparse_ordinals_...`/`empty_payload_...`.
+  OrdinalIndex)>` and `ensure_books_lance_local(books_path) ->
+  Option<[PathBuf; 4]>` — the actual boot-time conversion functions.
+  Chains: reads the local (already S3-hydrated) `.chains` file,
+  stores each entry's RAW encoded bytes via `Chains::iter()` (never
+  decode-then-re-encode), writes one Lance dataset, returns the
+  `OrdinalIndex` the sparse case needs. Books: reads the local
+  `.books` file, writes FOUR sibling Lance datasets — one per
+  codebook (`region.identities.lance` / `.tag_keys.lance` /
+  `.tag_values.lance` / `.labels.lance`) — since each is its own
+  dense `0..len` ordinal space (no index needed, row position IS the
+  ordinal). Both degrade to `None` on any failure (missing file,
+  malformed sidecar, Lance write failure) — best-effort, never a hard
+  dependency; the existing eager-`Vec` read path keeps working
+  unaffected. 7 tests total, all green — the 3 primitive tests above
+  plus 4 new: `ensure_chains_lance_local_round_trips_a_real_chains_sidecar`
+  (builds a real `.chains` file via `osm_soa_bake::chains::write_chains`
+  with a deliberately gapped ordinal space, converts it, and proves
+  every ordinal decodes to EXACTLY what `Chains::get()` returns on the
+  original bytes — this is what verifies the sibling-repo `iter()` +
+  `decode_chain` change end-to-end, see the note above),
+  `ensure_books_lance_local_round_trips_all_four_dense_codebooks`
+  (all four books, including a UTF-8 multibyte label — "Hauptstraße"
+  — round-tripping byte-for-byte), plus the pre-existing
+  `dense_ordinals_...`/`sparse_ordinals_...`/`empty_payload_...`.
 - [x] q2: `main.rs` wiring — calls both conversions right after
-      `osm_lance::ensure_lance_local`, deriving `.chains`/`.books` paths
-      from the same hydrated slab path via `with_extension`. Same
-      fail-open shape: any failure or skip just logs and falls through;
-      **the read path (`osm_features.rs::open_chains`/`open_books`) does
-      NOT yet consume these datasets** — this wiring only proves the
-      datasets get built at boot, next to the slab's own `.lance`
-      dataset. Confirmed via `cargo check -p cockpit-server` (clean,
-      2.83s once the incremental cache was warm).
+  `osm_lance::ensure_lance_local`, deriving `.chains`/`.books` paths
+  from the same hydrated slab path via `with_extension`. Same
+  fail-open shape: any failure or skip just logs and falls through;
+  **the read path (`osm_features.rs::open_chains`/`open_books`) does
+  NOT yet consume these datasets** — this wiring only proves the
+  datasets get built at boot, next to the slab's own `.lance`
+  dataset. Confirmed via `cargo check -p cockpit-server` (clean,
+  2.83s once the incremental cache was warm).
 - [x] q2: `osm_features.rs` — gather phase + request-scoped accessor
-      types, wired into the two HIGH-VOLUME tile handlers.
-      `gather_chains`/`gather_books` (in `osm_chains_books_lance.rs`)
-      collect exactly the ordinals a tile request needs (via a new
-      `sample_tile_rows` helper, factored out of `query_tile_shapes` so
-      the gather phase and the resolve phase can never disagree on which
-      rows were sampled — the same "two implementations of one
-      projection drift" lesson this file's own module doc names for
-      `osm_tiles`' old V1/V3 key split). Two new enums,
-      `ChainsHandle`/`BooksHandle`, dispatch between the Lance-gathered
-      source and the eager resident singleton (fallback when the Lance
-      dataset isn't available) — deliberately enums rather than traits
-      or trait objects, since both arms already expose the same
-      `get`/`identity`/`tag_key`/`tag_value` shape as inherent methods.
-      `query_tile_shapes` and `query_tile_geometry` now take
-      `Option<&ChainsHandle>`/`Option<&BooksHandle>` as parameters
-      instead of calling `open_chains()`/`open_books()` internally; a new
-      async `tile_sources` function (in `osm_features.rs`) does the
-      gather-then-serve orchestration for both of the tile endpoints
-      (`osm_tile_geometry_bin_handler`, `osm_tile_geometry_handler`).
-      **This is what actually stops the ~4.9GB eager load on the
-      highest-volume path** (every map pan/zoom hits one of these two
-      handlers).
+  types, wired into the two HIGH-VOLUME tile handlers.
+  `gather_chains`/`gather_books` (in `osm_chains_books_lance.rs`)
+  collect exactly the ordinals a tile request needs (via a new
+  `sample_tile_rows` helper, factored out of `query_tile_shapes` so
+  the gather phase and the resolve phase can never disagree on which
+  rows were sampled — the same "two implementations of one
+  projection drift" lesson this file's own module doc names for
+  `osm_tiles`' old V1/V3 key split). Two new enums,
+  `ChainsHandle`/`BooksHandle`, dispatch between the Lance-gathered
+  source and the eager resident singleton (fallback when the Lance
+  dataset isn't available) — deliberately enums rather than traits
+  or trait objects, since both arms already expose the same
+  `get`/`identity`/`tag_key`/`tag_value` shape as inherent methods.
+  `query_tile_shapes` and `query_tile_geometry` now take
+  `Option<&ChainsHandle>`/`Option<&BooksHandle>` as parameters
+  instead of calling `open_chains()`/`open_books()` internally; a new
+  async `tile_sources` function (in `osm_features.rs`) does the
+  gather-then-serve orchestration for both of the tile endpoints
+  (`osm_tile_geometry_bin_handler`, `osm_tile_geometry_handler`).
+  **This is what actually stops the ~4.9GB eager load on the
+  highest-volume path** (every map pan/zoom hits one of these two
+  handlers).
 
-      **Deliberately DEFERRED at the time, not silently dropped** — three
-      call sites still used the eager `open_chains()`/`open_books()`
-      singletons directly: `query_feature`/`osm_feature_handler`,
-      `query_geometry`/`osm_geometry_handler` (single-row lookups), and
-      `osm_health_handler` (needed a header-only digest reader that
-      didn't exist yet). **All three are now closed — see the follow-up
-      entry immediately below.** The reasoning above (why they were
-      deferred, what each needed) is kept as the historical record of
-      that decision, not as the current state.
+  **Deliberately DEFERRED at the time, not silently dropped** — three
+  call sites still used the eager `open_chains()`/`open_books()`
+  singletons directly: `query_feature`/`osm_feature_handler`,
+  `query_geometry`/`osm_geometry_handler` (single-row lookups), and
+  `osm_health_handler` (needed a header-only digest reader that
+  didn't exist yet). **All three are now closed — see the follow-up
+  entry immediately below.** The reasoning above (why they were
+  deferred, what each needed) is kept as the historical record of
+  that decision, not as the current state.
 
 - [x] **Follow-up (same day): the three deferred call sites, closed.**
-      `feature_ordinals(bytes, idx)` reads a row once to collect its
-      identity ordinal + tag key/value ordinals (the single-row sibling
-      of `tile_sources`'s many-row version); `single_gather_chains`/
-      `single_gather_books` are the shared gather helpers, factored out
-      of `tile_sources` so all four handlers (the two tile handlers plus
-      these two) share ONE gather implementation per side instead of
-      four separate ones. `query_feature`/`query_geometry` now take
-      `Option<&BooksHandle>`/`Option<&ChainsHandle>` parameters like
-      `query_tile_shapes`/`query_tile_geometry` do.
+  `feature_ordinals(bytes, idx)` reads a row once to collect its
+  identity ordinal + tag key/value ordinals (the single-row sibling
+  of `tile_sources`'s many-row version); `single_gather_chains`/
+  `single_gather_books` are the shared gather helpers, factored out
+  of `tile_sources` so all four handlers (the two tile handlers plus
+  these two) share ONE gather implementation per side instead of
+  four separate ones. `query_feature`/`query_geometry` now take
+  `Option<&BooksHandle>`/`Option<&ChainsHandle>` parameters like
+  `query_tile_shapes`/`query_tile_geometry` do.
 
-      `osm_health_handler` needed a genuinely new piece — the header-only
-      reader named as missing above now exists:
-      `osm_soa_bake::codebook::read_books_header` (~40 bytes, sibling
-      repo) and `osm_soa_bake::chains::read_chains_header` (24 bytes,
-      sibling repo), both added with a truncated-buffer falsifier proving
-      they genuinely stop at the header rather than merely returning the
-      right answer on a complete file. q2-side, `books_header_valid_for_
-      slab`/`chains_header_valid_for_slab` wire these into the health
-      endpoint, replacing the two `open_*().is_some()` calls; the JSON
-      response's `"loaded"` key name is unchanged for monitoring
-      compatibility, but now means "header valid for the current slab",
-      not "resident in memory" — documented inline at the call site.
+  `osm_health_handler` needed a genuinely new piece — the header-only
+  reader named as missing above now exists:
+  `osm_soa_bake::codebook::read_books_header` (~40 bytes, sibling
+  repo) and `osm_soa_bake::chains::read_chains_header` (24 bytes,
+  sibling repo), both added with a truncated-buffer falsifier proving
+  they genuinely stop at the header rather than merely returning the
+  right answer on a complete file. q2-side, `books_header_valid_for_
+  slab`/`chains_header_valid_for_slab` wire these into the health
+  endpoint, replacing the two `open_*().is_some()` calls; the JSON
+  response's `"loaded"` key name is unchanged for monitoring
+  compatibility, but now means "header valid for the current slab",
+  not "resident in memory" — documented inline at the call site.
 
-      **Every request path that could reach `open_chains()`/
-      `open_books()` now reads from Lance (or a header-only check) first,
-      falling back to the eager singleton only when that isn't
-      available.** The chains/books RAM bug this whole plan targets has
-      no remaining trigger in the request path.
+  **Every request path that could reach `open_chains()`/
+  `open_books()` now reads from Lance (or a header-only check) first,
+  falling back to the eager singleton only when that isn't
+  available.** The chains/books RAM bug this whole plan targets has
+  no remaining trigger in the request path.
 
-      Test: `books_and_chains_header_validity_agrees_with_the_real_slab_
-      digest` — the first test in `osm_features.rs` to set `OSM_SLAB_PATH`
-      and exercise the real `slab_digest()` `OnceLock` end-to-end (safe
-      under nextest's one-process-per-test model), proving both the
-      digest-match and digest-mismatch cases against a REAL computed
-      digest, not just that a header parses. Plus 3 sibling-repo tests
-      each for the two new header readers (agreement with the full
-      parser, a truncated-buffer falsifier, a bad-magic falsifier).
-      Verified: `cargo check -p cockpit-server --tests` clean;
-      `cargo nextest run -p cockpit-server --bin q2-cockpit osm_features`
-      21/21 passing (was 20; the one new test is the digest end-to-end
-      proof above).
+  Test: `books_and_chains_header_validity_agrees_with_the_real_slab_
+  digest` — the first test in `osm_features.rs` to set `OSM_SLAB_PATH`
+  and exercise the real `slab_digest()` `OnceLock` end-to-end (safe
+  under nextest's one-process-per-test model), proving both the
+  digest-match and digest-mismatch cases against a REAL computed
+  digest, not just that a header parses. Plus 3 sibling-repo tests
+  each for the two new header readers (agreement with the full
+  parser, a truncated-buffer falsifier, a bad-magic falsifier).
+  Verified: `cargo check -p cockpit-server --tests` clean;
+  `cargo nextest run -p cockpit-server --bin q2-cockpit osm_features`
+  21/21 passing (was 20; the one new test is the digest end-to-end
+  proof above).
 - [x] Full verification, scoped given the disk constraints (see below):
-      `cargo check -p cockpit-server --tests` (clean) +
-      `cargo nextest run -p cockpit-server --bin q2-cockpit osm_features`
-      (20/20 passing) + `... osm_chains_books_lance` (7/7 passing).
-      `cargo fmt --check -p cockpit-server` flags pre-existing,
-      crate-wide formatting drift unrelated to this change (spans ~20
-      files never touched this session) — not chased here.
-      **NOT run**: `cargo build --workspace` / `cargo nextest run
-      --workspace` / `cargo xtask verify` — deferred by explicit request
-      given this session's repeated near-total disk exhaustion (see
-      below).
+  `cargo check -p cockpit-server --tests` (clean) +
+  `cargo nextest run -p cockpit-server --bin q2-cockpit osm_features`
+  (20/20 passing) + `... osm_chains_books_lance` (7/7 passing).
+  `cargo fmt --check -p cockpit-server` flags pre-existing,
+  crate-wide formatting drift unrelated to this change (spans ~20
+  files never touched this session) — not chased here.
+  **NOT run**: `cargo build --workspace` / `cargo nextest run
+  --workspace` / `cargo xtask verify` — deferred by explicit request
+  given this session's repeated near-total disk exhaustion (see
+  below).
 - [ ] Ask for push permission per `CLAUDE.md`'s GIT PUSH POLICY — do not
-      push without explicit approval, same as #135/#136/#137.
+  push without explicit approval, same as #135/#136/#137.
 
 ## Disk-constraint note (this session, honest record)
 
