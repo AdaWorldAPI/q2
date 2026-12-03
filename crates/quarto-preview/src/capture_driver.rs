@@ -587,13 +587,17 @@ fn report_engines_without_record(rel_path: &str, run: &CaptureRun, without: &[St
     if without.is_empty() {
         return;
     }
-    let with: Vec<String> = run.record.as_ref().map_or_default(|r| {
-        r.metadata
-            .quarto_engines
-            .iter()
-            .map(|e| e.name.clone())
-            .collect()
-    });
+    let with: Vec<String> = run
+        .record
+        .as_ref()
+        .map(|r| {
+            r.metadata
+                .quarto_engines
+                .iter()
+                .map(|e| e.name.clone())
+                .collect()
+        })
+        .unwrap_or_default();
     sink.emit(
         rel_path,
         quarto_core::engine::diagnostics::engines_without_record_diagnostic(&with, without),
@@ -925,7 +929,9 @@ mod tests {
             .unwrap()
             .expect("doc exists");
         let engines = handle.with_document(|doc| {
-            quarto_hub::resource::read_capture_meta(doc).map_or_default(|m| m.engines)
+            quarto_hub::resource::read_capture_meta(doc)
+                .map(|m| m.engines)
+                .unwrap_or_default()
         });
         assert_eq!(engines, expected);
         let CapturePayload::Record(back) = read_capture_from_doc(&ctx, &id).await.unwrap() else {

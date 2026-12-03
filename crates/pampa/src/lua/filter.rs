@@ -654,7 +654,8 @@ fn unrecognized_handler_warnings(
                 String::new()
             };
             let suggestion = closest_handler_name(&name, &recognized)
-                .map_or_default(|near| format!(" Did you mean '{near}'?"));
+                .map(|near| format!(" Did you mean '{near}'?"))
+                .unwrap_or_default();
             quarto_error_reporting::DiagnosticMessageBuilder::warning(format!(
                 "Lua filter '{}' defines a handler '{name}'{pass}, which is not an \
                  element type Quarto knows about, so it will never run.{suggestion}",

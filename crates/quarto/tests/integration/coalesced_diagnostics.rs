@@ -336,7 +336,8 @@ fn count_tails_listing(stderr: &str, pages: &[&str]) -> usize {
                 .map(|p| {
                     Path::new(p.trim())
                         .file_name()
-                        .map_or_default(|f| f.to_string_lossy().into_owned())
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .unwrap_or_default()
                 })
                 .collect();
             listed == pages.iter().map(|p| format!("{p}.qmd")).collect::<Vec<_>>()

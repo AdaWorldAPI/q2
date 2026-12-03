@@ -183,7 +183,7 @@ fn config_value_to_json(cv: &ConfigValue) -> serde_json::Value {
                 .parse::<f64>()
                 .map_or_else(|_| serde_json::json!(r), |f| serde_json::json!(f)),
             Yaml::Null => serde_json::Value::Null,
-            other => serde_json::json!(other.as_str().map_or_default(str::to_owned)),
+            other => serde_json::json!(other.as_str().map(str::to_owned).unwrap_or_default()),
         },
         ConfigValueKind::Array(items) => {
             serde_json::Value::Array(items.iter().map(config_value_to_json).collect())

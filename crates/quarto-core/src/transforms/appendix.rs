@@ -99,18 +99,20 @@ impl AppendixStructureTransform {
 
     /// Get the appendix-style configuration.
     fn get_appendix_style(meta: &ConfigValue) -> AppendixStyle {
-        meta.get("appendix-style").map_or_default(|v| {
-            if let Some(b) = v.as_bool() {
-                AppendixStyle::from_bool(b)
-            } else if let Some(s) = v.as_plain_text() {
-                // `as_plain_text` (not `as_str`): a bare front-matter string
-                // is stored as `ConfigValueKind::PandocInlines`, for which
-                // `as_str` returns `None`. (bd-y89ihf0i)
-                AppendixStyle::from_str(&s)
-            } else {
-                AppendixStyle::default()
-            }
-        })
+        meta.get("appendix-style")
+            .map(|v| {
+                if let Some(b) = v.as_bool() {
+                    AppendixStyle::from_bool(b)
+                } else if let Some(s) = v.as_plain_text() {
+                    // `as_plain_text` (not `as_str`): a bare front-matter string
+                    // is stored as `ConfigValueKind::PandocInlines`, for which
+                    // `as_str` returns `None`. (bd-y89ihf0i)
+                    AppendixStyle::from_str(&s)
+                } else {
+                    AppendixStyle::default()
+                }
+            })
+            .unwrap_or_default()
     }
 
     /// Whether citations render in the margin (`citation-location: margin`),
@@ -126,7 +128,8 @@ impl AppendixStructureTransform {
         // context, for which `as_str` returns `None`. (bd-9ez3ngt1)
         meta.get("reference-location")
             .and_then(|v| v.as_plain_text())
-            .map_or_default(|s| ReferenceLocation::from_str(&s))
+            .map(|s| ReferenceLocation::from_str(&s))
+            .unwrap_or_default()
     }
 
     /// Whether this is a page of a multi-file HTML book. Quarto 1 leaves

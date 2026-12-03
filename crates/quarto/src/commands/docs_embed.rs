@@ -62,7 +62,8 @@ pub fn ledger(files: &EmbedFiles) -> Vec<String> {
     files
         .get(LLMS_MANIFEST)
         .and_then(|bytes| serde_json::from_slice::<LlmsManifest>(bytes).ok())
-        .map_or_default(|m| m.generated)
+        .map(|m| m.generated)
+        .unwrap_or_default()
 }
 
 /// The archive is written by this crate's own build.rs, so a decode

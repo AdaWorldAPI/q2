@@ -46,7 +46,8 @@ pub(crate) fn create_references(lua: &Lua, runtime: Arc<dyn SystemRuntime>) -> R
         let pandoc = peek_pandoc_doc(lua, doc)?;
         let base_dir = lua
             .app_data_ref::<ReferencesBaseDir>()
-            .map_or_default(|dir| dir.0.clone());
+            .map(|dir| dir.0.clone())
+            .unwrap_or_default();
         let references =
             crate::citeproc_filter::document_references(&pandoc, &base_dir, runtime.as_ref())
                 .map_err(|e| Error::runtime(format!("pandoc.utils.references: {e}")))?;

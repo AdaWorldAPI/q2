@@ -703,12 +703,15 @@ async fn health(_auth: Authenticated, State(ctx): State<SharedContext>) -> Json<
 /// List discovered files (from filesystem)
 async fn list_files(_auth: Authenticated, State(ctx): State<SharedContext>) -> Json<FilesResponse> {
     Json(FilesResponse {
-        qmd_files: ctx.project_files().map_or_default(|pf| {
-            pf.qmd_files
-                .iter()
-                .map(|p| p.display().to_string())
-                .collect()
-        }),
+        qmd_files: ctx
+            .project_files()
+            .map(|pf| {
+                pf.qmd_files
+                    .iter()
+                    .map(|p| p.display().to_string())
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -2166,12 +2169,15 @@ where
         // same way. Only the closure is watched — unrelated siblings are not,
         // preserving the bd-tnm3k safety property.
         let single_file_deps: Vec<std::path::PathBuf> = if single_file_abs.is_some() {
-            ctx_for_watch.project_files().map_or_default(|pf| {
-                pf.all_files()
-                    .filter(|rel| Some(rel.as_path()) != watch_single_file.as_deref())
-                    .map(|rel| project_root.join(rel))
-                    .collect()
-            })
+            ctx_for_watch
+                .project_files()
+                .map(|pf| {
+                    pf.all_files()
+                        .filter(|rel| Some(rel.as_path()) != watch_single_file.as_deref())
+                        .map(|rel| project_root.join(rel))
+                        .collect()
+                })
+                .unwrap_or_default()
         } else {
             Vec::new()
         };

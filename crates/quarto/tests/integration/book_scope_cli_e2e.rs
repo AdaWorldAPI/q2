@@ -74,12 +74,14 @@ fn text(out: &Output) -> String {
 }
 
 fn books(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir.join("_book")).map_or_default(|rd| {
-        rd.filter_map(|e| e.ok())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.ends_with(".epub") || n.ends_with(".typ"))
-            .collect()
-    });
+    let mut names: Vec<String> = std::fs::read_dir(dir.join("_book"))
+        .map(|rd| {
+            rd.filter_map(|e| e.ok())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.ends_with(".epub") || n.ends_with(".typ"))
+                .collect()
+        })
+        .unwrap_or_default();
     names.sort();
     names
 }

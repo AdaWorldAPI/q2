@@ -183,7 +183,8 @@ pub(crate) fn resolve_listings(
     let host_path_str = inputs.host_path.clone();
     let host_dir_str = std::path::Path::new(&host_path_str)
         .parent()
-        .map_or_default(path_to_forward_slashes);
+        .map(path_to_forward_slashes)
+        .unwrap_or_default();
 
     let mut resolved: Vec<ResolvedListing> = Vec::with_capacity(listings.len());
 

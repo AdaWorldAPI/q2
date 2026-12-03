@@ -369,12 +369,13 @@ mod tests {
     fn after_body(meta: &ConfigValue) -> Vec<String> {
         meta.get_path(&["rendered", "includes", "after-body"])
             .and_then(|v| v.as_array())
-            .map_or_default(|items| {
+            .map(|items| {
                 items
                     .iter()
                     .filter_map(|v| v.as_str().map(|s| s.to_string()))
                     .collect()
             })
+            .unwrap_or_default()
     }
 
     fn sample_blocks() -> Blocks {

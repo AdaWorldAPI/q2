@@ -65,7 +65,7 @@ pub fn compare(staged: Option<&str>, installed: Option<Option<&str>>) -> Change 
         return Change {
             action: Action::Install,
             from: String::new(),
-            to: staged.map_or_default(|v| v.to_string()),
+            to: staged.map(|v| v.to_string()).unwrap_or_default(),
         };
     };
     let installed = installed.and_then(coerce);

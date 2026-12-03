@@ -80,12 +80,13 @@ fn fixture_identities() -> Arc<IdentityMap> {
 fn rendered_includes_slot(meta: &ConfigValue, slot: &str) -> Vec<String> {
     meta.get_path(&["rendered", "includes", slot])
         .and_then(|v| v.as_array())
-        .map_or_default(|items| {
+        .map(|items| {
             items
                 .iter()
                 .filter_map(|v| v.as_str().map(|s| s.to_string()))
                 .collect()
         })
+        .unwrap_or_default()
 }
 
 /// Build a RenderContext with attribution active (i.e. as if

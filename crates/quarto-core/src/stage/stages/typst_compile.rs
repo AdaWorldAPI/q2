@@ -330,8 +330,9 @@ fn resolve_and_gate_typst(
         cmd.arg("--version");
         crate::child_runner::run_probe(cmd)
     };
-    let version_str =
-        version_output.map_or_default(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    let version_str = version_output
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
 
     if !at_least(&version_str, TYPST_VERSION_FLOOR) {
         return Err(PipelineError::stage_error_with_diagnostics(

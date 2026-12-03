@@ -820,7 +820,8 @@ impl Reference {
             .as_ref()
             .and_then(|d| d.parts())
             .and_then(|p| p.year)
-            .map_or_default(|y| format!("{:02}", y.abs() % 100))
+            .map(|y| format!("{:02}", y.abs() % 100))
+            .unwrap_or_default()
     }
 }
 

@@ -156,7 +156,8 @@ pub fn apply_citeproc_default(meta: &mut ConfigValue, defaults: CiteprocDefaults
         .get("citeproc")
         .or_else(|| meta.get("bibliography"))
         .or_else(|| meta.get("references"))
-        .map_or_default(|v| v.source_info.clone());
+        .map(|v| v.source_info.clone())
+        .unwrap_or_default();
     let mut items: Vec<ConfigValue> = match meta.get("filters").map(|f| &f.value) {
         Some(ConfigValueKind::Array(items)) => items.clone(),
         _ => Vec::new(),
@@ -670,7 +671,8 @@ mod tests {
     fn filter_names(meta: &ConfigValue) -> Vec<String> {
         meta.get("filters")
             .and_then(|f| f.as_array())
-            .map_or_default(|items| items.iter().filter_map(|i| i.as_plain_text()).collect())
+            .map(|items| items.iter().filter_map(|i| i.as_plain_text()).collect())
+            .unwrap_or_default()
     }
 
     fn cv_false() -> ConfigValue {

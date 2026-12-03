@@ -158,7 +158,8 @@ fn overlay_array_concats_by_default() {
         .as_ref()
         .and_then(|m| m.get("extras"))
         .and_then(|v| v.as_array().map(|a| a.to_vec()))
-        .map_or_default(|a| a.iter().filter_map(|v| v.as_plain_text()).collect());
+        .map(|a| a.iter().filter_map(|v| v.as_plain_text()).collect())
+        .unwrap_or_default();
     assert_eq!(extras, vec!["alpha", "beta"]);
 }
 
@@ -178,7 +179,8 @@ fn overlay_prefer_tag_replaces_array() {
         .as_ref()
         .and_then(|m| m.get("extras"))
         .and_then(|v| v.as_array().map(|a| a.to_vec()))
-        .map_or_default(|a| a.iter().filter_map(|v| v.as_plain_text()).collect());
+        .map(|a| a.iter().filter_map(|v| v.as_plain_text()).collect())
+        .unwrap_or_default();
     assert_eq!(extras, vec!["beta"], "!prefer must replace, not append");
 }
 

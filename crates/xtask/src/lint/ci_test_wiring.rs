@@ -137,11 +137,12 @@ pub fn check(workspace_root: &Path) -> Result<Vec<Violation>> {
     let globs: Vec<String> = root
         .get("workspaces")
         .and_then(|w| w.as_array())
-        .map_or_default(|a| {
+        .map(|a| {
             a.iter()
                 .filter_map(|v| v.as_str().map(str::to_string))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
 
     // Every test-running `run:` script across every scanned workflow.
     //

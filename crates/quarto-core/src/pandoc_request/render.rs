@@ -257,7 +257,8 @@ pub(crate) async fn build_request_in_context(
     };
     let source_context = output
         .into_rendered_output()
-        .map_or_default(|r| r.source_context);
+        .map(|r| r.source_context)
+        .unwrap_or_default();
 
     // A document with errors does not produce a request (as natively).
     let first_error = diagnostics

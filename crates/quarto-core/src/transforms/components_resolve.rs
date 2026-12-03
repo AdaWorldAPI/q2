@@ -270,7 +270,7 @@ impl Shipper<'_, '_> {
                     out.relative_imports
                 }
                 Err(errors) => {
-                    let first = errors.first().map_or_default(ToString::to_string);
+                    let first = errors.first().map(ToString::to_string).unwrap_or_default();
                     self.diags
                         .push(transpile_diagnostic(self.decl, &file_name, &first, origin));
                     return false;
@@ -287,7 +287,8 @@ impl Shipper<'_, '_> {
             // Follow the module's relative imports; an unreadable file is
             // the copy drain's Q-5-6, and ships nothing further.
             std::fs::read_to_string(source)
-                .map_or_default(|text| quarto_transpile::relative_imports_of(&text, &file_name))
+                .map(|text| quarto_transpile::relative_imports_of(&text, &file_name))
+                .unwrap_or_default()
         };
 
         let dir = source.parent().map_or_else(PathBuf::new, Path::to_path_buf);
@@ -836,12 +837,13 @@ mod tests {
     fn header_includes(meta: &ConfigValue) -> Vec<String> {
         meta.get_path(&["rendered", "includes", "header"])
             .and_then(|v| v.as_array())
-            .map_or_default(|items| {
+            .map(|items| {
                 items
                     .iter()
                     .filter_map(|v| v.as_str().map(String::from))
                     .collect()
             })
+            .unwrap_or_default()
     }
 
     fn host_attr(block: &Block) -> Option<&str> {

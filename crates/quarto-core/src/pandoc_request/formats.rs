@@ -208,7 +208,8 @@ pub fn resolve_formats(
         None => {
             let document_keys = crate::metadata_layers::document_layer_from_content(content)
                 .get("format")
-                .map_or_default(format_keys_of);
+                .map(format_keys_of)
+                .unwrap_or_default();
             select_formats(FormatInputs {
                 document_keys: &document_keys,
                 cli_to: requested,

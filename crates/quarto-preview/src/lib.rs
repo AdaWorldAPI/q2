@@ -357,12 +357,15 @@ where
     // their `slides_files/…` from disk. Best-effort; empty for single-file /
     // no-resources / no-project. Resolved once here (the resources are static
     // for the session).
-    let resource_map: std::collections::HashMap<String, PathBuf> =
-        config.project_root.as_deref().map_or_default(|root| {
+    let resource_map: std::collections::HashMap<String, PathBuf> = config
+        .project_root
+        .as_deref()
+        .map(|root| {
             config::resolve_project_resource_files(root, &render_flags::native_runtime(), None)
                 .into_iter()
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     let _ = RESOURCE_DISK_MAP.set(resource_map);
 
     // bd-b9kzg: initialize the per-server diagnostic sink so the

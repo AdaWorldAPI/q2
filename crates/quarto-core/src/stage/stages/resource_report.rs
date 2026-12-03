@@ -107,7 +107,8 @@ impl PipelineStage for ResourceReportStage {
             .project_index
             .as_ref()
             .and_then(|idx| idx.lookup_by_source(project_rel))
-            .map_or_default(|p| p.resources.iter().map(|r| r.pattern.clone()).collect());
+            .map(|p| p.resources.iter().map(|r| r.pattern.clone()).collect())
+            .unwrap_or_default();
 
         // Compute additions (in post-filter, not in snapshot) and
         // removals (in snapshot, not in post-filter). Removals are

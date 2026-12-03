@@ -1,0 +1,8 @@
+# The oldest compiler this workspace must build on. The repo pins stable
+# 1.100.1, but the wasm32 builds (hub-client, the WASM tests) need nightly
+# features (`-Zbuild-std`, `-Zwasm-c-abi`) and run on nightly-2026-04-28, a
+# 1.97 compiler: newer nightlies emit wasm that wasm-bindgen 0.2.108 (pinned
+# via crates/wasm-bindgen-futures-patch) cannot process. Without this line
+# clippy assumes the pinned 1.100 and suggests APIs, such as
+# `Option::map_or_default`, that the wasm build cannot compile.
+msrv = "1.97"

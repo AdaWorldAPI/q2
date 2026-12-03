@@ -149,7 +149,7 @@ fn the_requested_format_applies_even_to_project_formats_only() {
 fn keys_of_yaml(front: &str) -> Vec<String> {
     let layer =
         crate::metadata_layers::document_layer_from_content(&format!("---\n{front}\n---\n"));
-    layer.get("format").map_or_default(format_keys_of)
+    layer.get("format").map(format_keys_of).unwrap_or_default()
 }
 
 #[test]

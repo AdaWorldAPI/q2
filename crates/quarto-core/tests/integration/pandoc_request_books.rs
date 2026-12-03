@@ -519,7 +519,8 @@ fn whole_book_epub_request_equals_native() {
     let nav = native
         .iter()
         .find(|(n, _)| n.ends_with("nav.xhtml"))
-        .map_or_default(|(_, t)| t.clone());
+        .map(|(_, t)| t.clone())
+        .unwrap_or_default();
     assert!(
         native.iter().any(|(_, t)| t.contains("Title Only Chapter")),
         "the title headings are in the EPUB (not vacuous): {nav}"

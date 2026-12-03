@@ -579,7 +579,8 @@ fn href_relative_to_output_dir(host_output_path: &Path, output_dir: &Path) -> St
 fn parent_href(href: &str) -> String {
     let path = PathBuf::from(href);
     path.parent()
-        .map_or_default(|p| p.to_string_lossy().replace('\\', "/"))
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_default()
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -408,7 +408,8 @@ fn iframe_block(
         .plain_data
         .get("title")
         .and_then(|v| v.as_str())
-        .map_or_default(|t| format!(" title=\"{}\"", attr_escape(t)));
+        .map(|t| format!(" title=\"{}\"", attr_escape(t)))
+        .unwrap_or_default();
     let html = format!(
         "<iframe class=\"{MATCH_CLASS}\" src=\"{src}\"{title} \
          style=\"{style}\" loading=\"lazy\" allowfullscreen></iframe>",

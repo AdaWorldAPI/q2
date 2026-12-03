@@ -929,10 +929,12 @@ fn default_project_native_theme_writes_under_files_dir() {
         css_full_path.exists(),
         "theme CSS should exist at {}; got listing: {:?}",
         css_full_path.display(),
-        std::fs::read_dir(project.join("index_files/quarto")).map_or_default(|d| d
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect::<Vec<_>>()),
+        std::fs::read_dir(project.join("index_files/quarto"))
+            .map(|d| d
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect::<Vec<_>>())
+            .unwrap_or_default(),
     );
     let bytes = std::fs::read(&css_full_path).unwrap();
     assert!(

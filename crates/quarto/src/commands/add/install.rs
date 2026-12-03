@@ -151,7 +151,8 @@ fn write_record(
         extra: ext
             .prior_record
             .as_ref()
-            .map_or_default(|r| r.extra.clone()),
+            .map(|r| r.extra.clone())
+            .unwrap_or_default(),
     };
     let path = staged.join(RECORD_FILENAME);
     std::fs::write(&path, record.to_yaml()?).map_err(|e| io_failure("write", &path, e))

@@ -241,7 +241,8 @@ fn knitr_record_files_per_chunk() {
         .map(|c| {
             c.outputs[0]["metadata"]["quarto_files"]
                 .as_array()
-                .map_or_default(|a| a.iter().map(|v| v.as_str().unwrap().to_string()).collect())
+                .map(|a| a.iter().map(|v| v.as_str().unwrap().to_string()).collect())
+                .unwrap_or_default()
         })
         .collect();
     assert_eq!(files.len(), 2);

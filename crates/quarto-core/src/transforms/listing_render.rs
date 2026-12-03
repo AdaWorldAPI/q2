@@ -106,7 +106,7 @@ impl AstTransform for ListingRenderTransform {
         let host_path_str = crate::transforms::navigation_active::page_relative_source(ctx);
         let host_dir = std::path::Path::new(&host_path_str)
             .parent()
-            .map_or_default(|p| {
+            .map(|p| {
                 p.components()
                     .filter_map(|c| match c {
                         std::path::Component::Normal(os) => os.to_str().map(str::to_string),
@@ -114,7 +114,8 @@ impl AstTransform for ListingRenderTransform {
                     })
                     .collect::<Vec<_>>()
                     .join("/")
-            });
+            })
+            .unwrap_or_default();
 
         // `load_custom_template` resolves `template:` against the file
         // that declared it (`crate::config_paths`).

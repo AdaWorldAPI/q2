@@ -1036,7 +1036,7 @@ fn render_brand(navbar: &Navbar, fallback: Option<&ConfigValue>, home_url: &str)
             format!(
                 "<img src=\"{}\" alt=\"{}\" class=\"{}\">",
                 escape_attr(&variant.path),
-                variant.alt.as_deref().map_or_default(escape_attr),
+                variant.alt.as_deref().map(escape_attr).unwrap_or_default(),
                 class
             )
         };
@@ -1103,7 +1103,9 @@ fn render_navbar_item(item: &NavigationItem, indent: usize, align_end: bool) -> 
             .map(|t| t.html.clone())
             .or_else(|| item.icon.as_deref().map(render_icon))
             .unwrap_or_default();
-        let aria = navbar_aria_fallback(item, text.as_ref()).map_or_default(|a| format!(" {}", a));
+        let aria = navbar_aria_fallback(item, text.as_ref())
+            .map(|a| format!(" {}", a))
+            .unwrap_or_default();
         let mut out = String::new();
         out.push_str(&format!("{}<li class=\"nav-item dropdown\">\n", pad));
         out.push_str(&format!(
@@ -1209,7 +1211,7 @@ fn navbar_text(item: &NavigationItem, span_class: &str) -> Option<NavbarText> {
 
     let has_blank_range = runs.iter().any(|(_, html)| html.is_empty());
     if runs.len() == 1 {
-        let html = runs.pop().map_or_default(|(_, html)| html);
+        let html = runs.pop().map(|(_, html)| html).unwrap_or_default();
         return (!html.is_empty()).then(|| NavbarText {
             html: format!("<span class=\"{}\">{}</span>", span_class, html),
             has_blank_range: false,
@@ -1414,7 +1416,7 @@ fn render_sidebar_section(
 ) {
     let section_id = explicit_id.map_or_else(|| default_section_id(path), |s| s.to_string());
     let section_id_attr = escape_attr(&section_id);
-    let label = text.map_or_default(render_text);
+    let label = text.map(render_text).unwrap_or_default();
     let label_span =
         format!("<span class=\"menu-text\" id=\"{section_id_attr}-label\">{label}</span>");
     // A section is collapsed by default when its depth is at or below
@@ -1601,7 +1603,10 @@ fn render_text(cv: &ConfigValue) -> String {
             push_blocks_text(&mut out, blocks);
             out
         }
-        _ => cv.as_plain_text().map_or_default(|s| escape_html(&s)),
+        _ => cv
+            .as_plain_text()
+            .map(|s| escape_html(&s))
+            .unwrap_or_default(),
     }
 }
 
@@ -4592,7 +4597,10 @@ mod secondary_nav_tests {
         };
         let html = sidebar_to_html(&sidebar, "index.html");
 
-        let open_tag = html.split_once('>').map_or_default(|(t, _)| t.to_string());
+        let open_tag = html
+            .split_once('>')
+            .map(|(t, _)| t.to_string())
+            .unwrap_or_default();
         for cls in [
             "collapse",
             "collapse-horizontal",

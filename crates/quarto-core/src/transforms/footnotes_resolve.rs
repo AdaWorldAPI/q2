@@ -87,7 +87,8 @@ impl FootnotesResolveTransform {
         // `as_plain_text` handles both the inline and scalar forms. (bd-9ez3ngt1)
         meta.get("reference-location")
             .and_then(|v| v.as_plain_text())
-            .map_or_default(|s| ReferenceLocation::from_str(&s))
+            .map(|s| ReferenceLocation::from_str(&s))
+            .unwrap_or_default()
     }
 }
 

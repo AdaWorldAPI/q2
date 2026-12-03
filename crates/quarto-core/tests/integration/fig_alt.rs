@@ -284,7 +284,9 @@ fn docx_descriptions(document_xml: &str) -> Vec<String> {
         .map(|(i, _)| {
             let tag = &document_xml[i..i + document_xml[i..].find('>').unwrap()];
             let start = tag.find("descr=\"").map(|j| j + "descr=\"".len());
-            start.map_or_default(|s| tag[s..s + tag[s..].find('"').unwrap()].to_string())
+            start
+                .map(|s| tag[s..s + tag[s..].find('"').unwrap()].to_string())
+                .unwrap_or_default()
         })
         .collect()
 }

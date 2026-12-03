@@ -842,7 +842,8 @@ pub(crate) fn apply_project_output_dir_to_options(
         .strip_prefix(&project.dir)
         .ok()
         .and_then(|r| r.parent())
-        .map_or_default(|p| p.to_path_buf());
+        .map(|p| p.to_path_buf())
+        .unwrap_or_default();
     let resolved = project.output_dir.join(relative);
     let mut next = options.clone();
     next.output_dir = Some(resolved);

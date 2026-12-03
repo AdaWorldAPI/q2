@@ -231,11 +231,12 @@ fn arrays_concat_extension_entries_first() {
         .and_then(|f| f.get("html"))
         .and_then(|h| h.get("include-in-header"))
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(|s| s.to_string()))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(items, vec!["ext-header.html", "user-header.html"]);
 }
 
@@ -256,11 +257,12 @@ fn user_prefer_replaces_extension_array() {
         .and_then(|f| f.get("html"))
         .and_then(|h| h.get("include-in-header"))
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(|s| s.to_string()))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(items, vec!["user-header.html"]);
 }
 
@@ -568,11 +570,12 @@ fn theme_entries_rebase_files_but_not_builtin_names() {
     let (project, _tmp) = themed_project();
     let light: Vec<String> = meta_at(&project, &["format", "html", "theme", "light"])
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(str::to_owned))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(
         light,
         vec![
@@ -583,11 +586,12 @@ fn theme_entries_rebase_files_but_not_builtin_names() {
     );
     let dark: Vec<String> = meta_at(&project, &["format", "html", "theme", "dark"])
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(str::to_owned))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(
         dark,
         vec!["_extensions/acme/fancysite/theme-dark.scss".to_string()]
@@ -599,11 +603,12 @@ fn css_rebases_existing_files_leaves_missing_and_urls() {
     let (project, _tmp) = themed_project();
     let css: Vec<String> = meta_at(&project, &["format", "html", "css"])
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(str::to_owned))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(
         css,
         vec![
@@ -620,11 +625,12 @@ fn include_in_header_rebases_extension_entry_not_users() {
     let (project, _tmp) = themed_project();
     let items: Vec<String> = meta_at(&project, &["format", "html", "include-in-header"])
         .and_then(|v| v.as_array())
-        .map_or_default(|arr| {
+        .map(|arr| {
             arr.iter()
                 .filter_map(|i| i.as_str().map(str::to_owned))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     assert_eq!(
         items,
         vec![

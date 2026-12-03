@@ -263,7 +263,8 @@ pub fn image_placeholder_begin(item: &ListingItem, listing: &Listing, idx: usize
     let b64_default = listing
         .image_placeholder
         .as_deref()
-        .map_or_default(|url| URL_SAFE_NO_PAD.encode(url.as_bytes()));
+        .map(|url| URL_SAFE_NO_PAD.encode(url.as_bytes()))
+        .unwrap_or_default();
     placeholders::image_placeholder_begin(
         &listing.id,
         idx,

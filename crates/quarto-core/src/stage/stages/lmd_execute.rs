@@ -1116,7 +1116,10 @@ mod tests {
     }
 
     fn problem_text(diag: &DiagnosticMessage) -> String {
-        diag.problem.as_ref().map_or_default(|p| format!("{p:?}"))
+        diag.problem
+            .as_ref()
+            .map(|p| format!("{p:?}"))
+            .unwrap_or_default()
     }
 
     fn inlines_text(inlines: &[Inline]) -> String {

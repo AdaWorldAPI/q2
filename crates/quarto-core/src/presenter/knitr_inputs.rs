@@ -383,7 +383,7 @@ fn output_kinds(cell: &RecordCell) -> Vec<Option<OutputKind>> {
         .extra
         .get(OUTPUT_KINDS_KEY)
         .and_then(Value::as_array)
-        .map_or_default(|kinds| {
+        .map(|kinds| {
             kinds
                 .iter()
                 .map(|k| match k.as_str() {
@@ -393,6 +393,7 @@ fn output_kinds(cell: &RecordCell) -> Vec<Option<OutputKind>> {
                 })
                 .collect()
         })
+        .unwrap_or_default()
 }
 
 /// An array of non-negative integers, or `None` when absent or malformed.

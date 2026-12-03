@@ -140,7 +140,8 @@ impl Reply {
     pub fn disposition(&self) -> String {
         self.headers
             .get("content-disposition")
-            .map_or_default(|v| v.to_str().unwrap().to_string())
+            .map(|v| v.to_str().unwrap().to_string())
+            .unwrap_or_default()
     }
 }
 
@@ -164,7 +165,7 @@ pub async fn post(server: &Server, route: &str, body: serde_json::Value) -> Repl
 /// `output`, optionally with a plot at `plot` (relative to the document). The prose around
 /// the cell stays, as the splice walks both documents in lockstep.
 pub fn capture_of(doc: &str, output: &str, plot: Option<&str>) -> EngineCapture {
-    let image = plot.map_or_default(|p| format!("![]({p})\n"));
+    let image = plot.map(|p| format!("![]({p})\n")).unwrap_or_default();
     let wrapper = format!(
         "::: {{.cell}}\n::: {{.cell-output .cell-output-stdout}}\n{output}\n:::\n\
          ::: {{.cell-output-display}}\n{image}:::\n:::\n"

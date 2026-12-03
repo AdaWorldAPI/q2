@@ -265,8 +265,14 @@ fn measure(job: &Job, src: &Path, allowlist: &Allowlist) -> Vec<(usize, Outcome)
                 }
             }
             (p, r) => Outcome::OneFailed {
-                plain: p.err().map_or_default(|e| first_lines(&e, &[&plain_dir])),
-                recorded: r.err().map_or_default(|e| first_lines(&e, &[&rec_dir])),
+                plain: p
+                    .err()
+                    .map(|e| first_lines(&e, &[&plain_dir]))
+                    .unwrap_or_default(),
+                recorded: r
+                    .err()
+                    .map(|e| first_lines(&e, &[&rec_dir]))
+                    .unwrap_or_default(),
             },
         };
         out.push((i, outcome));

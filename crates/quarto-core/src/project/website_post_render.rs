@@ -523,7 +523,8 @@ pub(super) fn write_sitemap(
         .file_read(&dst)
         .ok()
         .and_then(|bytes| String::from_utf8(bytes).ok())
-        .map_or_default(|xml| parse_sitemap_locs(&xml));
+        .map(|xml| parse_sitemap_locs(&xml))
+        .unwrap_or_default();
 
     let mut entries: Vec<SitemapEntry> = Vec::with_capacity(index.profiles().len());
     // Hidden drafts are not part of the published site (bd-2hy80x1j,

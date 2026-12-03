@@ -232,7 +232,8 @@ fn keys_in_layer(layers: &[MetadataLayer], kind: LayerKind) -> Vec<String> {
         .rev()
         .find(|l| l.kind == kind)
         .and_then(|l| l.config.get("format"))
-        .map_or_default(format_keys_of)
+        .map(format_keys_of)
+        .unwrap_or_default()
 }
 
 fn select_from_layers(
@@ -291,7 +292,7 @@ pub fn resolve_document_format(
     let layers = collect_metadata_layers(&LayerInputs {
         project,
         document_path: path,
-        document_dir: path.parent().map_or_default(Path::to_path_buf),
+        document_dir: path.parent().map(Path::to_path_buf).unwrap_or_default(),
         document: DocumentLayer::Content(content),
         extensions: None,
         target_format: None,
@@ -482,7 +483,7 @@ pub fn resolve_render_scope(
             collect_metadata_layers(&LayerInputs {
                 project,
                 document_path: path,
-                document_dir: path.parent().map_or_default(Path::to_path_buf),
+                document_dir: path.parent().map(Path::to_path_buf).unwrap_or_default(),
                 document: DocumentLayer::Content(&content),
                 extensions: None,
                 target_format: None,

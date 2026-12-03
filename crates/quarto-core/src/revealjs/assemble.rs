@@ -430,7 +430,8 @@ pub fn render_revealjs_document(
     let dir_attr = meta
         .get("dir")
         .and_then(|v| v.as_plain_text())
-        .map_or_default(|dir| format!(r#" dir="{}""#, attr_escape(&dir)));
+        .map(|dir| format!(r#" dir="{}""#, attr_escape(&dir)))
+        .unwrap_or_default();
     let config = reveal_config_json(meta);
 
     // Deck-level footer/logo live OUTSIDE `.slides` (see `footer_logo_html`).
@@ -478,7 +479,8 @@ pub fn render_revealjs_document(
         .get("math")
         .and_then(|v| v.as_plain_text())
         .filter(|m| !m.is_empty())
-        .map_or_default(|m| format!("\n{m}"));
+        .map(|m| format!("\n{m}"))
+        .unwrap_or_default();
     let after_body_block = includes_block(meta, "after-body");
 
     // The init call keeps the literal shape `Reveal.initialize({{…}})`:
@@ -530,7 +532,8 @@ fn includes_block(meta: &ConfigValue, slot: &str) -> String {
     let entries: Vec<&str> = meta
         .get_path(&["rendered", "includes", slot])
         .and_then(|v| v.as_array())
-        .map_or_default(|items| items.iter().filter_map(|v| v.as_str()).collect());
+        .map(|items| items.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default();
     if entries.is_empty() {
         String::new()
     } else {

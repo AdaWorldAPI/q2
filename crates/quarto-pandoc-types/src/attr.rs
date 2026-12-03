@@ -269,7 +269,7 @@ impl AttrSourceInfo {
 
     /// Consumes the AttrSourceInfo, returning its components.
     pub fn into_parts(self) -> AttrSourceParts {
-        self.inner.map_or_default(|boxed| *boxed)
+        self.inner.map(|boxed| *boxed).unwrap_or_default()
     }
 
     /// Creates an AttrSourceInfo from its three components.

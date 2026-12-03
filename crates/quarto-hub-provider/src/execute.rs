@@ -1038,8 +1038,9 @@ mod tests {
             .unwrap();
         let handle = repo.find(id.parse().unwrap()).await.unwrap().unwrap();
         let (engines, gzipped) = handle.with_document(|doc| {
-            let engines =
-                quarto_hub::resource::read_capture_meta(doc).map_or_default(|m| m.engines);
+            let engines = quarto_hub::resource::read_capture_meta(doc)
+                .map(|m| m.engines)
+                .unwrap_or_default();
             let content = doc
                 .get(automerge::ROOT, "content")
                 .unwrap()

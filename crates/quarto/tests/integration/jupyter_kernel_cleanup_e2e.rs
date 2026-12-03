@@ -136,13 +136,15 @@ fn eventually(deadline: Duration, mut cond: impl FnMut() -> bool) -> bool {
 }
 
 fn remaining_connection_files(dir: &Path) -> Vec<String> {
-    std::fs::read_dir(dir).map_or_default(|entries| {
-        entries
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.starts_with("kernel-") && n.ends_with(".json"))
-            .collect()
-    })
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.starts_with("kernel-") && n.ends_with(".json"))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// What one `q2 render` of the two-document fixture left behind.

@@ -243,7 +243,10 @@ impl TitleBlockStyle {
         if let Some(b) = value.as_bool() {
             return Self::from_bool(b);
         }
-        value.as_plain_text().map_or_default(|s| Self::from_str(&s))
+        value
+            .as_plain_text()
+            .map(|s| Self::from_str(&s))
+            .unwrap_or_default()
     }
 
     /// Convert to string value.

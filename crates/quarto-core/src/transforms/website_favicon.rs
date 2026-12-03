@@ -223,12 +223,13 @@ mod tests {
     fn header_includes_strings(meta: &ConfigValue) -> Vec<String> {
         meta.get_path(&["rendered", "includes", "header"])
             .and_then(|v| v.as_array())
-            .map_or_default(|items| {
+            .map(|items| {
                 items
                     .iter()
                     .filter_map(|v| v.as_str().map(|s| s.to_string()))
                     .collect()
             })
+            .unwrap_or_default()
     }
 
     /// Site-mode resolver where `_site/index.html` is the current

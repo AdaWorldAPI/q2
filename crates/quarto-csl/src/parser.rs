@@ -443,12 +443,13 @@ impl CslParser {
     fn parse_style_options(&self, element: &XmlElement) -> StyleOptions {
         let demote = self
             .get_attr(element, "demote-non-dropping-particle")
-            .map_or_default(|a| match a.value.as_str() {
+            .map(|a| match a.value.as_str() {
                 "never" => DemoteNonDroppingParticle::Never,
                 "sort-only" => DemoteNonDroppingParticle::SortOnly,
                 "display-and-sort" => DemoteNonDroppingParticle::DisplayAndSort,
                 _ => DemoteNonDroppingParticle::default(),
-            });
+            })
+            .unwrap_or_default();
 
         let init_hyphen = self
             .get_attr(element, "initialize-with-hyphen")
@@ -765,13 +766,14 @@ impl CslParser {
         // Parse subsequent-author-substitute-rule (bibliography only, defaults to CompleteAll)
         let subsequent_author_substitute_rule = self
             .get_attr(element, "subsequent-author-substitute-rule")
-            .map_or_default(|a| match a.value.as_str() {
+            .map(|a| match a.value.as_str() {
                 "complete-all" => SubsequentAuthorSubstituteRule::CompleteAll,
                 "complete-each" => SubsequentAuthorSubstituteRule::CompleteEach,
                 "partial-each" => SubsequentAuthorSubstituteRule::PartialEach,
                 "partial-first" => SubsequentAuthorSubstituteRule::PartialFirst,
                 _ => SubsequentAuthorSubstituteRule::CompleteAll,
-            });
+            })
+            .unwrap_or_default();
 
         // Parse names-delimiter (delimiter between name variable groups in <names>)
         let names_delimiter = self
@@ -956,12 +958,13 @@ impl CslParser {
             });
         };
 
-        let sort_order =
-            self.get_attr(element, "sort")
-                .map_or_default(|a| match a.value.as_str() {
-                    "descending" => SortOrder::Descending,
-                    _ => SortOrder::Ascending,
-                });
+        let sort_order = self
+            .get_attr(element, "sort")
+            .map(|a| match a.value.as_str() {
+                "descending" => SortOrder::Descending,
+                _ => SortOrder::Ascending,
+            })
+            .unwrap_or_default();
 
         // Parse name override attributes for sort keys.
         // These map to et-al-min/et-al-use-first/et-al-use-last internally and affect
@@ -1058,12 +1061,13 @@ impl CslParser {
         let variable = self.require_attr(element, "variable")?.value.clone();
         let form = self
             .get_attr(element, "form")
-            .map_or_default(|a| match a.value.as_str() {
+            .map(|a| match a.value.as_str() {
                 "ordinal" => NumberForm::Ordinal,
                 "long-ordinal" => NumberForm::LongOrdinal,
                 "roman" => NumberForm::Roman,
                 _ => NumberForm::Numeric,
-            });
+            })
+            .unwrap_or_default();
 
         Ok(NumberElement { variable, form })
     }
@@ -1073,11 +1077,12 @@ impl CslParser {
         let form = self.parse_term_form(element);
         let plural = self
             .get_attr(element, "plural")
-            .map_or_default(|a| match a.value.as_str() {
+            .map(|a| match a.value.as_str() {
                 "always" => LabelPlural::Always,
                 "never" => LabelPlural::Never,
                 _ => LabelPlural::Contextual,
-            });
+            })
+            .unwrap_or_default();
 
         Ok(LabelElement {
             variable,
@@ -1261,11 +1266,12 @@ impl CslParser {
         let form = self.parse_term_form(element);
         let plural = self
             .get_attr(element, "plural")
-            .map_or_default(|a| match a.value.as_str() {
+            .map(|a| match a.value.as_str() {
                 "always" => LabelPlural::Always,
                 "never" => LabelPlural::Never,
                 _ => LabelPlural::Contextual,
-            });
+            })
+            .unwrap_or_default();
 
         Ok(NamesLabel {
             form,
@@ -1287,13 +1293,14 @@ impl CslParser {
                 _ => DateForm::Text,
             });
 
-        let date_parts =
-            self.get_attr(element, "date-parts")
-                .map_or_default(|a| match a.value.as_str() {
-                    "year" => DatePartsFilter::Year,
-                    "year-month" => DatePartsFilter::YearMonth,
-                    _ => DatePartsFilter::YearMonthDay,
-                });
+        let date_parts = self
+            .get_attr(element, "date-parts")
+            .map(|a| match a.value.as_str() {
+                "year" => DatePartsFilter::Year,
+                "year-month" => DatePartsFilter::YearMonth,
+                _ => DatePartsFilter::YearMonthDay,
+            })
+            .unwrap_or_default();
 
         let delimiter = self.get_attr(element, "delimiter").map(|a| a.value.clone());
 
@@ -1398,13 +1405,14 @@ impl CslParser {
             self.parse_conditions(element)?
         };
 
-        let match_type =
-            self.get_attr(element, "match")
-                .map_or_default(|a| match a.value.as_str() {
-                    "any" => MatchType::Any,
-                    "none" => MatchType::None,
-                    _ => MatchType::All,
-                });
+        let match_type = self
+            .get_attr(element, "match")
+            .map(|a| match a.value.as_str() {
+                "any" => MatchType::Any,
+                "none" => MatchType::None,
+                _ => MatchType::All,
+            })
+            .unwrap_or_default();
 
         let elements = self.parse_elements(element)?;
 

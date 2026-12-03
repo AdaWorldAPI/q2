@@ -83,7 +83,8 @@ pub fn get_enabled_extensions(opts: &Value) -> Vec<&str> {
     opts.get("extensions")
         .and_then(|e| e.get("enable"))
         .and_then(Value::as_array)
-        .map_or_default(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
 }
 
 /// Get disabled extensions from options.
@@ -91,7 +92,8 @@ pub fn get_disabled_extensions(opts: &Value) -> Vec<&str> {
     opts.get("extensions")
         .and_then(|e| e.get("disable"))
         .and_then(Value::as_array)
-        .map_or_default(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
 }
 
 // =============================================================================

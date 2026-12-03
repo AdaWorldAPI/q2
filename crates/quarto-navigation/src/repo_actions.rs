@@ -184,7 +184,8 @@ pub fn repo_action_links(
         .subdir
         .as_deref()
         .filter(|s| !s.is_empty())
-        .map_or_default(ensure_trailing_slash);
+        .map(ensure_trailing_slash)
+        .unwrap_or_default();
     let first_icon = repo_url_icon(base);
     let is_notebook = source.ends_with(".ipynb");
     let branch = &cfg.branch;

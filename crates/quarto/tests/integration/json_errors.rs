@@ -513,7 +513,8 @@ fn ipynb_parse_error_json_carries_cell_origin() {
             if is_pass1_failure_shape(l) {
                 l.get("diagnostics")
                     .and_then(|d| d.as_array())
-                    .map_or_default(|a| a.iter().collect::<Vec<&Value>>())
+                    .map(|a| a.iter().collect::<Vec<&Value>>())
+                    .unwrap_or_default()
             } else {
                 vec![l]
             }
@@ -651,7 +652,8 @@ fn ipynb_diagnostic_hyperlinks_real_notebook() {
             let diags: Vec<&Value> = if is_pass1_failure_shape(l) {
                 l.get("diagnostics")
                     .and_then(|d| d.as_array())
-                    .map_or_default(|a| a.iter().collect())
+                    .map(|a| a.iter().collect())
+                    .unwrap_or_default()
             } else {
                 vec![l]
             };

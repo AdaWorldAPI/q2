@@ -178,7 +178,7 @@ pub fn resolve_record_sources(
     let layers = collect_metadata_layers(&LayerInputs {
         project,
         document_path: doc_path,
-        document_dir: doc_path.parent().map_or_default(Path::to_path_buf),
+        document_dir: doc_path.parent().map(Path::to_path_buf).unwrap_or_default(),
         document: DocumentLayer::Content(content),
         extensions: None,
         target_format: None,

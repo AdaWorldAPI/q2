@@ -638,7 +638,8 @@ pub fn set_module_roots(lua: &Lua, roots: crate::lua_options::ModuleRoots) {
 /// The roots in effect, or none.
 pub(crate) fn module_roots(lua: &Lua) -> crate::lua_options::ModuleRoots {
     lua.app_data_ref::<crate::lua_options::ModuleRoots>()
-        .map_or_default(|r| r.clone())
+        .map(|r| r.clone())
+        .unwrap_or_default()
 }
 
 /// Replace the global `require` with a script-dir-aware loader.

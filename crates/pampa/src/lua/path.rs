@@ -56,7 +56,8 @@ pub fn register_pandoc_path(
         lua.create_function(|_, filepath: String| {
             let p = Path::new(&filepath);
             Ok(p.parent()
-                .map_or_default(|p| p.to_string_lossy().to_string()))
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_default())
         })?,
     )?;
 
@@ -66,7 +67,8 @@ pub fn register_pandoc_path(
         lua.create_function(|_, filepath: String| {
             let p = Path::new(&filepath);
             Ok(p.file_name()
-                .map_or_default(|n| n.to_string_lossy().to_string()))
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default())
         })?,
     )?;
 
@@ -140,7 +142,8 @@ pub fn register_pandoc_path(
             // Get extension with leading dot
             let ext = p
                 .extension()
-                .map_or_default(|e| format!(".{}", e.to_string_lossy()));
+                .map(|e| format!(".{}", e.to_string_lossy()))
+                .unwrap_or_default();
 
             // Get the path without extension
             let base = if ext.is_empty() {

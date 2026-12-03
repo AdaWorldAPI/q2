@@ -1498,11 +1498,12 @@ fn sec_ref_text(
         .get("order")
         .and_then(|v| v.get("section"))
         .and_then(|v| v.as_array())
-        .map_or_default(|a| {
+        .map(|a| {
             a.iter()
                 .filter_map(|v| v.as_u64().map(|n| n as u32))
                 .collect()
-        });
+        })
+        .unwrap_or_default();
     if section.is_empty() {
         return (kind.to_string(), None);
     }

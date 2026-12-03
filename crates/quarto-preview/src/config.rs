@@ -360,14 +360,17 @@ pub fn read_static_preview_defaults(meta: &ConfigValue) -> StaticPreviewDefaults
     let browser = block.get("browser").and_then(bool_lenient);
     let watch_inputs = block.get("watch-inputs").and_then(bool_lenient);
     let navigate = block.get("navigate").and_then(bool_lenient);
-    let unsupported = block.as_map_entries().map_or_default(|entries| {
-        entries
-            .iter()
-            .map(|e| e.key.as_str())
-            .filter(|k| matches!(*k, "timeout" | "serve"))
-            .map(str::to_string)
-            .collect()
-    });
+    let unsupported = block
+        .as_map_entries()
+        .map(|entries| {
+            entries
+                .iter()
+                .map(|e| e.key.as_str())
+                .filter(|k| matches!(*k, "timeout" | "serve"))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
     StaticPreviewDefaults {
         port,
         host,

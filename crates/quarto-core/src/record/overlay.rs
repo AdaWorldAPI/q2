@@ -92,7 +92,8 @@ pub fn overlay_free_run(
         let noted = overlay
             .metadata
             .as_ref()
-            .map_or_default(|m| overlay_difference(m, record));
+            .map(|m| overlay_difference(m, record))
+            .unwrap_or_default();
         record.metadata.quarto_overlay = (!noted.is_empty()).then_some(noted);
     }
     Ok(run)

@@ -138,7 +138,10 @@ impl CellResult {
                         .and_then(|v| v.as_str())
                         .unwrap_or("stdout")
                         .to_string(),
-                    text: out.get("text").map_or_default(extract_text_content),
+                    text: out
+                        .get("text")
+                        .map(extract_text_content)
+                        .unwrap_or_default(),
                 }),
                 Some("execute_result") => converted.push(CellOutput::ExecuteResult {
                     execution_count: out
@@ -173,12 +176,13 @@ impl CellResult {
                     traceback: out
                         .get("traceback")
                         .and_then(|v| v.as_array())
-                        .map_or_default(|a| {
+                        .map(|a| {
                             a.iter()
                                 .filter_map(|s| s.as_str())
                                 .map(str::to_string)
                                 .collect()
-                        }),
+                        })
+                        .unwrap_or_default(),
                 }),
                 other => tracing::debug!(
                     output_type = other.unwrap_or("<missing>"),
@@ -198,7 +202,8 @@ impl CellResult {
 fn nbformat_mime_bundle(value: Option<&serde_json::Value>) -> MimeBundle {
     value
         .and_then(|v| v.as_object())
-        .map_or_default(|obj| obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+        .map(|obj| obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+        .unwrap_or_default()
 }
 
 /// Extract text content from a MIME-bundle JSON value. Jupyter can send text as

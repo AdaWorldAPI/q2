@@ -228,7 +228,8 @@ fn extract_str_section(bootstrap: &serde_yaml::Value, key: &str) -> String {
     bootstrap
         .get(key)
         .and_then(|v| v.as_str())
-        .map_or_default(|s| s.to_string())
+        .map(|s| s.to_string())
+        .unwrap_or_default()
 }
 
 /// Emit `$var: value !default;` lines for each entry in

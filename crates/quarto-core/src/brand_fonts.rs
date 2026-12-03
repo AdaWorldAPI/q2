@@ -244,7 +244,8 @@ fn brand_label(brand: &ResolvedBrand, project_dir: &Path) -> String {
 fn font_content_type(name: &str) -> &'static str {
     let ext = name
         .rsplit_once('.')
-        .map_or_default(|(_, ext)| ext.to_ascii_lowercase());
+        .map(|(_, ext)| ext.to_ascii_lowercase())
+        .unwrap_or_default();
     match ext.as_str() {
         "woff2" => "font/woff2",
         "woff" => "font/woff",

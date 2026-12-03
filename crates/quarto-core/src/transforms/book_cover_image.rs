@@ -178,7 +178,8 @@ impl AstTransform for BookCoverImageTransform {
         let content = request
             .alt
             .as_deref()
-            .map_or_default(split_string_to_inlines);
+            .map(split_string_to_inlines)
+            .unwrap_or_default();
         let image = Inline::Image(Box::new(Image {
             attr: (
                 String::new(),

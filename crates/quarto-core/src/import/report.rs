@@ -105,7 +105,9 @@ pub fn list_styles_lost(count: usize) -> DiagnosticMessage {
 /// Q-24-8: an image over the size limit was skipped (I16).
 pub fn image_skipped(pandoc_path: &str, size: Option<u64>) -> DiagnosticMessage {
     let name = basename(pandoc_path);
-    let how_big = size.map_or_default(|s| format!(" ({:.1} MB)", s as f64 / 1_048_576.0));
+    let how_big = size
+        .map(|s| format!(" ({:.1} MB)", s as f64 / 1_048_576.0))
+        .unwrap_or_default();
     DiagnosticMessageBuilder::warning("Image skipped")
         .with_code("Q-24-8")
         .problem(format!(

@@ -100,7 +100,8 @@ impl AstTransform for AttributionViewerTransform {
             .html
             .attribution_identities
             .as_deref()
-            .map_or_default(render_per_actor_rules);
+            .map(render_per_actor_rules)
+            .unwrap_or_default();
         let css_payload = format!(
             "{sentinel}\n<style>\n{base}{identities}</style>",
             sentinel = CSS_SENTINEL,

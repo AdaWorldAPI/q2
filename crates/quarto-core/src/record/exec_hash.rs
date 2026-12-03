@@ -264,7 +264,7 @@ fn excluded_execute_keys(
 }
 
 fn optional_json(value: Option<&Value>) -> String {
-    value.map_or_default(canonical_json)
+    value.map(canonical_json).unwrap_or_default()
 }
 
 /// One engine's document hash, computed with its own declaration over the merged top-level

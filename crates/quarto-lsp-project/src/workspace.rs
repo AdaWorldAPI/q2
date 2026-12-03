@@ -544,7 +544,11 @@ impl Workspace {
             root: session.root.clone(),
             source: session.source,
             base: session.base.clone(),
-            editor: Arc::new(client.map_or_default(|c| self.editor_for(c, session.id))),
+            editor: Arc::new(
+                client
+                    .map(|c| self.editor_for(c, session.id))
+                    .unwrap_or_default(),
+            ),
             inner: self.config.inner.clone(),
             profiles: self.config.profiles.clone(),
             kind: session.kind.clone(),

@@ -199,7 +199,8 @@ pub fn extract_include_deps(source: &[u8], page_rel: &str) -> Vec<String> {
 
     let page_dir = Path::new(page_rel)
         .parent()
-        .map_or_default(Path::to_path_buf);
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
 
     // `collect_include_paths` takes `&mut` so it can share the
     // expander's container-position accessor (see its docs); we own

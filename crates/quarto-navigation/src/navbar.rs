@@ -289,12 +289,13 @@ impl Navbar {
         nav.tools = cv
             .get("tools")
             .and_then(|t| t.as_array())
-            .map_or_default(|tools| {
+            .map(|tools| {
                 tools
                     .iter()
                     .filter_map(SidebarTool::from_config_value)
                     .collect()
-            });
+            })
+            .unwrap_or_default();
 
         // Internal round-trip field (not authored YAML): written by
         // `to_config_value` so the flag survives the

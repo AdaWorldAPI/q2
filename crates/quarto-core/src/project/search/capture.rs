@@ -366,7 +366,8 @@ pub fn synthesize_document(capture: &PageCapture) -> String {
         .lang
         .as_deref()
         .filter(|l| !l.is_empty())
-        .map_or_default(|l| format!(" lang=\"{}\"", escape_attr(l)));
+        .map(|l| format!(" lang=\"{}\"", escape_attr(l)))
+        .unwrap_or_default();
     let title = escape_text(&capture.title);
     // Crumbs travel as a JSON array in a Pagefind metadata element.
     // The element is ignored for indexing (metadata on ignored

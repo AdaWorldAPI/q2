@@ -1475,7 +1475,8 @@ impl Pass2Renderer for RenderToPandocRequestRenderer {
         let stem = doc_info
             .input
             .file_stem()
-            .map_or_default(|s| s.to_string_lossy().to_string());
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
         let resolver = ResourceResolverContext::website(
             &project.dir,
             &output_path,

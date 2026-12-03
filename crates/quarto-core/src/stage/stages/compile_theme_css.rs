@@ -325,7 +325,8 @@ fn build_manifest(runtime: &dyn SystemRuntime, loaded_files: &[PathBuf]) -> Vec<
             path: quarto_util::to_forward_slashes(p),
             sha256: runtime
                 .file_read(p)
-                .map_or_default(|bytes| sha256_hex(&bytes)),
+                .map(|bytes| sha256_hex(&bytes))
+                .unwrap_or_default(),
         })
         .collect()
 }
