@@ -216,8 +216,7 @@ async fn load_index(runtime: &dyn SystemRuntime, namespace: &str) -> RuntimeResu
     Ok(runtime
         .cache_get(namespace, CACHE_LRU_INDEX_KEY)
         .await?
-        .map(|bytes| LruIndex::load_bytes(&bytes))
-        .unwrap_or_default())
+        .map_or_default(|bytes| LruIndex::load_bytes(&bytes)))
 }
 
 async fn store_index(

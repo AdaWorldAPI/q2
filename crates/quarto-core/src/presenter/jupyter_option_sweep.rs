@@ -44,9 +44,7 @@ fn outputs() -> Vec<Value> {
 }
 
 fn source_with(option: Option<(&str, &str)>) -> String {
-    let header = option
-        .map(|(k, v)| format!("#| {k}: {v}\n"))
-        .unwrap_or_default();
+    let header = option.map_or_default(|(k, v)| format!("#| {k}: {v}\n"));
     format!("```{{python}}\n{header}1 + 1\n```\n")
 }
 

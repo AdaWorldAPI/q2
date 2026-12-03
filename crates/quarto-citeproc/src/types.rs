@@ -1270,9 +1270,7 @@ mod tests {
 
     fn render_with(style: Style, lang: Option<&str>, reference_language: Option<&str>) -> String {
         let mut processor = Processor::with_lang(style, lang);
-        let language = reference_language
-            .map(|l| format!(r#", "language": "{l}""#))
-            .unwrap_or_default();
+        let language = reference_language.map_or_default(|l| format!(r#", "language": "{l}""#));
         let reference: Reference = serde_json::from_str(&format!(
             r#"{{"id": "item", "type": "webpage", "title": "a page",
                 "issued": {{"date-parts": [[2020, 7, 12]]}}{language}}}"#

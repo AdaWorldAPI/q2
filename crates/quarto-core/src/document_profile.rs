@@ -1365,8 +1365,7 @@ fn extract_categories_raw(meta: &ConfigValue) -> Option<ConfigValue> {
 /// job (see L0 sub-plan §"C5").
 fn extract_listing_item(meta: &ConfigValue) -> ListingItemInfo {
     meta.get("listing-item")
-        .map(|li| ListingItemInfo::from_map(li, UnknownKeyPolicy::Drop))
-        .unwrap_or_default()
+        .map_or_default(|li| ListingItemInfo::from_map(li, UnknownKeyPolicy::Drop))
 }
 
 /// Read a non-negative integer field as `u32`. Returns `None` if the

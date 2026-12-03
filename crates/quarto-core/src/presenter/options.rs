@@ -991,8 +991,7 @@ impl CellOptions {
     pub fn source_id_prefix(&self) -> String {
         self.lst_label
             .as_deref()
-            .map(|l| format!("#{l} "))
-            .unwrap_or_default()
+            .map_or_default(|l| format!("#{l} "))
     }
 
     /// The class `code-overflow` adds after `.cell-code` (` .code-overflow-wrap`), or nothing.

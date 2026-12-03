@@ -326,8 +326,8 @@ mod tests {
     fn top_k_truncates_to_hit_count() {
         let mut res = ShaderResonance::default();
         // Populate 5 hits but only declare 3 valid.
-        for i in 0..5 {
-            res.top_k[i] = ShaderHit {
+        for (i, hit) in res.top_k.iter_mut().take(5).enumerate() {
+            *hit = ShaderHit {
                 row: 100 + i as u32,
                 distance: 7,
                 predicates: 0xFF,

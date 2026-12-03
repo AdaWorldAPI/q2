@@ -145,7 +145,7 @@ impl SessionRuntime {
     /// Every project file looked up so far, by project-relative path, with
     /// the version seen. A read overrides an earlier existence check.
     pub fn reads(&self) -> BTreeMap<PathBuf, VersionKey> {
-        self.reads.lock().map(|r| r.clone()).unwrap_or_default()
+        self.reads.lock().map_or_default(|r| r.clone())
     }
 
     /// Whether a lookup of project file `rel` would still see `key`.

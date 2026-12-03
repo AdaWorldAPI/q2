@@ -412,7 +412,7 @@ fn insert_top_level_literals(
             "paths": {
                 "Rscript": "",
                 "TinyTexBinDir": "",
-                "Typst": typst_binary.map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),
+                "Typst": typst_binary.map_or_default(|p| p.to_string_lossy().to_string()),
             }
         }),
     );

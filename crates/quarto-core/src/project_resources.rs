@@ -512,8 +512,7 @@ fn resolve_resource_patterns(
 ) -> Result<crate::glob::GlobResolution, ResourceError> {
     let fallback_dir = anchor
         .strip_prefix(project_root)
-        .map(crate::glob::path_to_forward_slashes)
-        .unwrap_or_default();
+        .map_or_default(crate::glob::path_to_forward_slashes);
 
     let resolution = resolve_patterns(
         patterns

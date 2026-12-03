@@ -430,7 +430,7 @@ fn pass_is_active(filter: &Table, mode: PassMode) -> bool {
             let mut found = false;
             if let Ok(()) = filter.for_each(|k: Value, v: Value| {
                 if let (Value::String(s), Value::Function(_)) = (&k, &v) {
-                    let name = s.to_str().map(|s| s.to_string()).unwrap_or_default();
+                    let name = s.to_str().map_or_default(|s| s.to_string());
                     if name != "Inlines" && name != "Blocks" {
                         found = true;
                     }

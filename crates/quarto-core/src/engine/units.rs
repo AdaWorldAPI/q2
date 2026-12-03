@@ -281,8 +281,7 @@ fn classify(info: &str) -> FenceKind {
             lang: c["lang"].to_string(),
             tail: c
                 .name("tail")
-                .map(|t| t.as_str().trim().to_string())
-                .unwrap_or_default(),
+                .map_or_default(|t| t.as_str().trim().to_string()),
         };
     }
     FenceKind::Opaque

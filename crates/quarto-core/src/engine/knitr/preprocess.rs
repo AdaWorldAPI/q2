@@ -304,8 +304,7 @@ pub fn resolve_inline_r_expressions_with_ids(
                 // any AST round-trip; that residual divergence is a property
                 // of where the two passes sit, not of this branch.
                 let id_statement = id_for_span(caps.get(0).map_or(0, |m| m.start()) + prefix.len())
-                    .map(|id| format!(".QuartoInlineId({}); ", r_string_literal(&id)))
-                    .unwrap_or_default();
+                    .map_or_default(|id| format!(".QuartoInlineId({}); ", r_string_literal(&id)));
                 format!(
                     "{}`r {}.QuartoInlineRender({})`",
                     prefix, id_statement, trimmed

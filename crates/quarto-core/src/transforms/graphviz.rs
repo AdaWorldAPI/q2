@@ -421,13 +421,12 @@ mod tests {
     fn after_body_includes(meta: &ConfigValue) -> Vec<String> {
         meta.get_path(&["rendered", "includes", "after-body"])
             .and_then(|v| v.as_array())
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|v| v.as_str().map(|s| s.to_string()))
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     fn default_meta() -> ConfigValue {

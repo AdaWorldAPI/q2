@@ -83,8 +83,7 @@ fn unit_id(unit: &Unit) -> String {
         Unit::Cell(c) => c.id.as_ref(),
         Unit::Inline(i) => i.id.as_ref(),
     }
-    .map(|id| id.0.clone())
-    .unwrap_or_default()
+    .map_or_default(|id| id.0.clone())
 }
 
 /// Splice `record` into `doc`. `doc_dir` is where figure and supporting files are written.
@@ -304,8 +303,7 @@ fn splice_units(
         "{}.record.rmarkdown",
         doc.path
             .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|s| s.to_string_lossy().into_owned())
     );
     let DocumentAst {
         path,

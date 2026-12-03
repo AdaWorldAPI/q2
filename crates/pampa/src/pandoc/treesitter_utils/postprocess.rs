@@ -640,8 +640,8 @@ pub(crate) fn transform_list_table_div(div: Div) -> Block {
     }
 
     // Build colspec from aligns and widths
-    let alignments = aligns_str.map(parse_alignments).unwrap_or_default();
-    let widths = widths_str.map(parse_widths).unwrap_or_default();
+    let alignments = aligns_str.map_or_default(parse_alignments);
+    let widths = widths_str.map_or_default(parse_widths);
 
     // Normalize widths to percentages that sum to 1.0
     let normalized_widths: Vec<ColWidth> = if widths.is_empty() {

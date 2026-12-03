@@ -1609,8 +1609,7 @@ fn build_engine_registry(
         let resource_dir = BUILTIN_EXTENSIONS
             .path()
             .ok()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+            .map_or_default(|p| p.display().to_string());
 
         let runtime_dir = quarto_util::quarto_runtime_dir()
             .map_err(|e| QuartoError::Other(format!("failed to locate Quarto runtime dir: {}", e)))?
@@ -2176,8 +2175,7 @@ impl ProjectContext {
             // `project.render` globs if provided.
             let render_patterns = config
                 .as_ref()
-                .map(|c| c.render_patterns.clone())
-                .unwrap_or_default();
+                .map_or_default(|c| c.render_patterns.clone());
             // 2b: real FIXED_RENDERABLE union of engine claims-files
             // extensions, computed from the extensions parsed above.
             // Target-agnostic by construction: on WASM, `discover_extensions`
@@ -2450,15 +2448,14 @@ impl ProjectContext {
             .get("project")
             .and_then(|p| p.get("render"))
             .and_then(|r| r.as_array())
-            .map(|arr| {
+            .map_or_default(|arr| {
                 arr.iter()
                     .filter_map(|v| {
                         v.as_str()
                             .map(|s| crate::glob::RawGlob::new(s, v.source_info.clone()))
                     })
                     .collect()
-            })
-            .unwrap_or_default();
+            });
 
         let resources = crate::project_resources::extract_resource_patterns(
             &metadata,

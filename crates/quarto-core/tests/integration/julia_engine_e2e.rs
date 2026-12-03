@@ -788,13 +788,11 @@ fn j5_website_figure_lands_as_file_and_is_referenced() {
     // The Julia figure must land as a FILE at the per-page figure location,
     // NOT in site_libs (bound by the `supporting` forward).
     let figure_dir = site.join("plot_files").join("figure-html");
-    let pngs: Vec<PathBuf> = std::fs::read_dir(&figure_dir)
-        .map(|rd| {
-            rd.filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("png"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let pngs: Vec<PathBuf> = std::fs::read_dir(&figure_dir).map_or_default(|rd| {
+        rd.filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("png"))
+            .collect()
+    });
     assert!(
         !pngs.is_empty(),
         "a PNG figure file must exist under _site/plot_files/figure-html/ \
@@ -1339,13 +1337,12 @@ fn child_pids(pid: i32) -> Vec<i32> {
         .arg(pid.to_string())
         .output()
         .ok()
-        .map(|o| {
+        .map_or_default(|o| {
             String::from_utf8_lossy(&o.stdout)
                 .lines()
                 .filter_map(|l| l.trim().parse::<i32>().ok())
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 // Regression row for the oneShot worker-process leak. `executeJulia` sent the

@@ -256,8 +256,7 @@ pub fn claimed_file_extensions(contribution: &EngineContribution) -> Vec<String>
     match contribution {
         EngineContribution::External { claims_files, .. } => claims_files
             .as_ref()
-            .map(|claims| claims.iter().map(|c| c.extension.clone()).collect())
-            .unwrap_or_default(),
+            .map_or_default(|claims| claims.iter().map(|c| c.extension.clone()).collect()),
         EngineContribution::Reorder { .. } => Vec::new(),
     }
 }

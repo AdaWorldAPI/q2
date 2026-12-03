@@ -44,9 +44,7 @@ async fn placeholder(
     engine.load_script(&script()).await.unwrap();
     let args = ShortcodeArgs {
         positional: vec!["120".to_string(), "60".to_string()],
-        keyword: format_kwarg
-            .map(|f| vec![("format".to_string(), f.to_string())])
-            .unwrap_or_default(),
+        keyword: format_kwarg.map_or_default(|f| vec![("format".to_string(), f.to_string())]),
         metadata: ConfigValue::new_map(vec![], SourceInfo::generated(By::programmatic_config())),
     };
     engine

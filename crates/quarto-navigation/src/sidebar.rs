@@ -445,8 +445,7 @@ impl SidebarTool {
             menu: cv
                 .get("menu")
                 .and_then(|m| m.as_array())
-                .map(|items| items.iter().filter_map(Self::from_config_value).collect())
-                .unwrap_or_default(),
+                .map_or_default(|items| items.iter().filter_map(Self::from_config_value).collect()),
         })
     }
 
@@ -567,13 +566,12 @@ impl Sidebar {
         sb.tools = cv
             .get("tools")
             .and_then(|t| t.as_array())
-            .map(|tools| {
+            .map_or_default(|tools| {
                 tools
                     .iter()
                     .filter_map(SidebarTool::from_config_value)
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         sb
     }
 

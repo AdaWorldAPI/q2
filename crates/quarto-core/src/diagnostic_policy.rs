@@ -207,8 +207,7 @@ impl DiagnosticPolicy {
         config
             .metadata
             .as_ref()
-            .map(|metadata| Self::from_metadata(metadata).0)
-            .unwrap_or_default()
+            .map_or_default(|metadata| Self::from_metadata(metadata).0)
     }
 
     /// Drop every suppressed diagnostic from `diagnostics`, in place.

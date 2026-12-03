@@ -2491,9 +2491,7 @@ impl<'a, R: Pass2Renderer> ProjectPipeline<'a, R> {
                     .lookup_by_source(rel)
                     .and_then(|p| p.engine_resolution.as_ref());
                 let engines = engine_resolution.map(|r| r.sequence.clone());
-                let engine_languages = engine_resolution
-                    .map(|r| r.ownership.clone())
-                    .unwrap_or_default();
+                let engine_languages = engine_resolution.map_or_default(|r| r.ownership.clone());
                 DryRunFile {
                     input: d.input.clone(),
                     format: resolution.key_or(&self.format_str).to_string(),

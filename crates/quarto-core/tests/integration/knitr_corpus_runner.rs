@@ -312,9 +312,7 @@ pub fn corpus_jobs() -> Vec<(Fixture, String)> {
 
 /// `R_LIBS` for a pinned knitr (`KNR_R_LIBS=<scratch lib dir>`, built by `scratch-libs.R`).
 pub fn env_from_process() -> Vec<(String, String)> {
-    std::env::var("KNR_R_LIBS")
-        .map(|v| vec![("R_LIBS".to_string(), v)])
-        .unwrap_or_default()
+    std::env::var("KNR_R_LIBS").map_or_default(|v| vec![("R_LIBS".to_string(), v)])
 }
 
 /// Where a case's frozen live markdown lives: `live/<name>.<format>.md` in the corpus.

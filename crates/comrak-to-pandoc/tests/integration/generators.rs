@@ -529,7 +529,7 @@ fn gen_header(inline_features: InlineFeatures) -> impl Strategy<Value = Block> {
 /// Generate a CodeBlock.
 fn gen_code_block() -> impl Strategy<Value = Block> {
     (safe_text(), gen_lang()).prop_map(|(text, lang)| {
-        let classes = lang.map(|l| vec![l]).unwrap_or_default();
+        let classes = lang.map_or_default(|l| vec![l]);
         Block::CodeBlock(Box::new(CodeBlock {
             text,
             attr: (String::new(), classes, LinkedHashMap::new()).into(),

@@ -66,6 +66,10 @@ pub struct FileCommentsResult {
 }
 
 /// `quarto/documentsChanged`, sent by the server.
+#[expect(
+    clippy::empty_enums,
+    reason = "a type-level marker for `Notification`, never constructed; lsp-types defines its notifications the same way"
+)]
 pub enum DocumentsChanged {}
 
 impl Notification for DocumentsChanged {

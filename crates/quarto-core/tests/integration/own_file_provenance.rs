@@ -64,11 +64,7 @@ async fn observe(files: &[(&str, &str)], doc: &str, format: &str) -> Observed {
         v.source_info.collect_file_ids(&mut ids);
         ids.into_iter().map(|f| f.0 as u64).collect()
     });
-    let sequence = at
-        .profile
-        .engine_resolution
-        .map(|r| r.sequence)
-        .unwrap_or_default();
+    let sequence = at.profile.engine_resolution.map_or_default(|r| r.sequence);
     Observed {
         jupyter_ids,
         sequence,

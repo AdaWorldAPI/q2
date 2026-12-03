@@ -364,7 +364,7 @@ fn a_real_ark_cache_presents_through_the_knitr_layer() {
             u.lang(),
             found.is_some()
         );
-        let outputs = found.map(|f| f.outputs().to_vec()).unwrap_or_default();
+        let outputs = found.map_or_default(|f| f.outputs().to_vec());
         b.push(
             i,
             UnitResult {

@@ -1312,8 +1312,7 @@ pub fn evaluate_macro_for_sort(
         .style
         .bibliography
         .as_ref()
-        .map(|b| b.name_options.clone())
-        .unwrap_or_default();
+        .map_or_default(|b| b.name_options.clone());
 
     // Build name options from sort key overrides.
     // These map to et-al-min, et-al-use-first, et-al-use-last.

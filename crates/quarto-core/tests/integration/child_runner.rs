@@ -261,9 +261,7 @@ fn run_status_ignores_background_grandchild() {
     let start = Instant::now();
     let result = run_status(background_child_then_exit0_cmd(&marker), limits);
     let elapsed = start.elapsed();
-    let pid = std::fs::read_to_string(&marker)
-        .map(|s| s.trim().to_string())
-        .unwrap_or_default();
+    let pid = std::fs::read_to_string(&marker).map_or_default(|s| s.trim().to_string());
     if !pid.is_empty() {
         kill_pid(&pid);
     }

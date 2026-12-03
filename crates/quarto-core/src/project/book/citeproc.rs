@@ -132,13 +132,12 @@ mod tests {
     fn filter_strings(meta: &ConfigValue) -> Vec<String> {
         meta.get("filters")
             .and_then(|f| f.as_array())
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .map(|i| i.as_plain_text().unwrap_or_default())
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     #[test]

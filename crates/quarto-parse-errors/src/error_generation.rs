@@ -1295,8 +1295,7 @@ mod tests {
     fn hints_of(diagnostics: &[quarto_error_reporting::DiagnosticMessage]) -> Vec<String> {
         diagnostics
             .last()
-            .map(|diag| diag.hints.iter().map(|h| format!("{h:?}")).collect())
-            .unwrap_or_default()
+            .map_or_default(|diag| diag.hints.iter().map(|h| format!("{h:?}")).collect())
     }
 
     fn truncated(

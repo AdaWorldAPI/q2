@@ -663,8 +663,7 @@ async fn execute_blocks_inner(
                             .location()
                             .and_then(|loc| describe_location(loc, 0, ctx))
                             .or_else(|| describe_location(&body_source, 0, ctx))
-                            .map(|l| format!(" at {l}"))
-                            .unwrap_or_default();
+                            .map_or_default(|l| format!(" at {l}"));
                         JupyterError::InvalidCellOptions {
                             message: format!("cell options are not valid YAML{at}: {e}"),
                         }
@@ -691,8 +690,7 @@ async fn execute_blocks_inner(
                     // errors in output.
                     if !allow_errors && let Some((ename, evalue)) = first_cell_error(&exec_result) {
                         let at = describe_location(&body_source, 0, ctx)
-                            .map(|l| format!(" at {l}"))
-                            .unwrap_or_default();
+                            .map_or_default(|l| format!(" at {l}"));
                         return Err(JupyterError::CellExecutionFailed {
                             message: format!(
                                 "code cell{at} raised {ename}: {evalue}\n\

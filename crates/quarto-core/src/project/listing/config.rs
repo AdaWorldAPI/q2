@@ -786,7 +786,7 @@ fn parse_u32_scalar(value: &ConfigValue) -> Option<u32> {
 fn parse_string_list(value: &ConfigValue) -> Vec<String> {
     match &value.value {
         ConfigValueKind::Array(items) => items.iter().filter_map(|v| v.as_plain_text()).collect(),
-        _ => value.as_plain_text().map(|s| vec![s]).unwrap_or_default(),
+        _ => value.as_plain_text().map_or_default(|s| vec![s]),
     }
 }
 

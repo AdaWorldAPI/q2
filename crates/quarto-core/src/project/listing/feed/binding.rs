@@ -392,9 +392,7 @@ fn build_item_image(src: &str, site_url: &str, project_dir: &Path) -> FeedItemIm
 /// space so it can be concatenated directly after `medium="image"`
 /// in the item template.
 fn build_image_attrs(height: u32, width: u32, mime: Option<&str>) -> String {
-    let mime_part = mime
-        .map(|m| format!(r#" type="{}""#, m))
-        .unwrap_or_default();
+    let mime_part = mime.map_or_default(|m| format!(r#" type="{}""#, m));
     format!(r#"{} width="{}" height="{}""#, mime_part, width, height)
 }
 

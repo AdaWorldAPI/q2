@@ -537,8 +537,7 @@ pub fn path_env(
     let document_dir = document_path.parent().unwrap_or(Path::new(""));
     let document_file = document_path
         .file_name()
-        .map(|f| f.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|f| f.to_string_lossy().into_owned());
     vec![
         (
             "QUARTO_PROJECT_ROOT".into(),

@@ -418,7 +418,7 @@ pub fn inline_span_diagnostic(
     expr: &str,
     location: Option<&str>,
 ) -> DiagnosticMessage {
-    let at = location.map(|l| format!(" at {l}")).unwrap_or_default();
+    let at = location.map_or_default(|l| format!(" at {l}"));
     let span = format!("`{{{language}}} {expr}`");
     let builder = match problem {
         InlineSpanProblem::Raised { ename, evalue } => {
@@ -482,7 +482,7 @@ pub fn image_unusable_diagnostic(
     reason: &str,
     location: Option<&str>,
 ) -> DiagnosticMessage {
-    let at = location.map(|l| format!(" at {l}")).unwrap_or_default();
+    let at = location.map_or_default(|l| format!(" at {l}"));
     DiagnosticMessageBuilder::warning("Image Output Could Not Be Used")
         .with_code(IMAGE_UNUSABLE_CODE)
         .problem(format!(
@@ -503,7 +503,7 @@ pub fn image_unusable_diagnostic(
 /// `Q-18-16`: a cell shows an ipywidgets view and no widget state is captured, so the page
 /// shows its text representation. A warning; `--strict` promotes it.
 pub fn widget_view_unsupported_diagnostic(location: Option<&str>) -> DiagnosticMessage {
-    let at = location.map(|l| format!(" at {l}")).unwrap_or_default();
+    let at = location.map_or_default(|l| format!(" at {l}"));
     DiagnosticMessageBuilder::warning("Interactive Widget Not Supported")
         .with_code(WIDGET_VIEW_UNSUPPORTED_CODE)
         .problem(format!(

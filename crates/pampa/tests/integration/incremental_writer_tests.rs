@@ -1600,7 +1600,7 @@ fn roundtrip_tight_div_at_top_level() {
         Some(Block::RawBlock(r)) => assert_eq!(r.text, "</div>"),
         other => panic!("the close tag must stay in block position, got {:?}", other),
     }
-    let interior = format!("{:?}", &blocks[1]);
+    let interior = format!("{:?}", blocks[1]);
     assert!(
         interior.contains("Code") && interior.contains("changed"),
         "the edited interior should still be parsed markdown: {}",

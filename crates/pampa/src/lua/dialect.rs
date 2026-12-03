@@ -84,8 +84,7 @@ pub fn register_source_dialect(lua: &Lua, dialect: Arc<dyn SourceDialect>) -> Re
 /// none is.
 pub(crate) fn registered_dialects(lua: &Lua) -> Vec<Arc<dyn SourceDialect>> {
     lua.app_data_ref::<Dialects>()
-        .map(|d| d.0.clone())
-        .unwrap_or_default()
+        .map_or_default(|d| d.0.clone())
 }
 
 #[cfg(test)]

@@ -198,12 +198,11 @@ impl NavigationItem {
         let menu = cv
             .get("menu")
             .and_then(|v| v.as_array())
-            .map(|arr| {
+            .map_or_default(|arr| {
                 arr.iter()
                     .filter_map(NavigationItem::from_config_value)
                     .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+            });
 
         // `active` roundtrips through the Generate→Render handoff
         // (a Generate transform writes `active: true` into the

@@ -426,8 +426,7 @@ fn confirm_trust(
     let learn_more = remote
         .learn_more
         .as_ref()
-        .map(|url| format!("\n\nAbout this source: {url}"))
-        .unwrap_or_default();
+        .map_or_default(|url| format!("\n\nAbout this source: {url}"));
 
     let Some(prompter) = ctx.prompter.as_deref_mut() else {
         // A dry run downloads too, so it needs the same consent; say so

@@ -90,18 +90,16 @@ fn live_run(fixture_path: &Path) -> LiveRun {
     assert_eq!(capture["engine_name"], "jupyter");
     let supporting_files = capture["result"]["supporting_files"]
         .as_array()
-        .map(|a| {
+        .map_or_default(|a| {
             a.iter()
                 .filter_map(|p| p.as_str())
                 .map(|p| {
                     Path::new(p)
                         .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default()
+                        .map_or_default(|n| n.to_string_lossy().into_owned())
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     LiveRun {
         input_qmd: capture["input_qmd"].as_str().unwrap().to_string(),
         markdown: capture["result"]["markdown"].as_str().unwrap().to_string(),
@@ -149,8 +147,7 @@ fn present(record: &Record, input_qmd: &str, doc_path: &Path) -> (String, Option
     .expect("the record presents");
     let files_dir = presented.files_written.first().map(|dir| {
         dir.file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default()
+            .map_or_default(|n| n.to_string_lossy().into_owned())
     });
     (presented.markdown, files_dir)
 }

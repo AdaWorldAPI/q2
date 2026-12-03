@@ -125,8 +125,7 @@ fn reports_a_positron_cache() {
                     let mimes: Vec<&str> = v
                         .get("data")
                         .and_then(|d| d.as_object())
-                        .map(|d| d.keys().map(String::as_str).collect())
-                        .unwrap_or_default();
+                        .map_or_default(|d| d.keys().map(String::as_str).collect());
                     format!("{}{:?}", v["output_type"].as_str().unwrap_or("?"), mimes)
                 })
                 .collect::<Vec<_>>()

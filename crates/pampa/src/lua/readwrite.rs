@@ -51,8 +51,7 @@ struct ReadSources {
 /// Drain the files `pandoc.read` minted in `lua` since the last drain.
 pub fn take_read_sources(lua: &Lua) -> Vec<ReadSource> {
     lua.app_data_mut::<ReadSources>()
-        .map(|mut sources| std::mem::take(&mut sources.pending))
-        .unwrap_or_default()
+        .map_or_default(|mut sources| std::mem::take(&mut sources.pending))
 }
 
 /// Register drained `pandoc.read` files in a host context. Ids already

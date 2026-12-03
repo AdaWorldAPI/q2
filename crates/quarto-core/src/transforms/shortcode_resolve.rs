@@ -772,8 +772,7 @@ fn passthrough_names(metadata: &ConfigValue) -> Vec<String> {
     metadata
         .get("shortcode-passthrough")
         .and_then(|v| v.as_array())
-        .map(|items| items.iter().filter_map(|i| i.as_plain_text()).collect())
-        .unwrap_or_default()
+        .map_or_default(|items| items.iter().filter_map(|i| i.as_plain_text()).collect())
 }
 
 /// Does this shortcode carry any nested shortcode arguments (positional or

@@ -102,9 +102,7 @@ impl Q537Converter {
     /// for the common cases. It does not model profile overlays.
     fn declared_closer_to_document(file_path: &Path, root: &Path) -> Result<bool> {
         let has_brand = |text: &str| {
-            serde_yaml::from_str::<serde_yaml::Value>(text)
-                .ok()
-                .is_some_and(|v| v.get("brand").is_some())
+            serde_yaml::from_str::<serde_yaml::Value>(text).is_ok_and(|v| v.get("brand").is_some())
         };
 
         if let Ok(doc) = std::fs::read_to_string(file_path)

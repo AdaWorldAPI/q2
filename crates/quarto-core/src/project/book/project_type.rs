@@ -256,8 +256,7 @@ fn apply_sidebar_config(
         let mut existing: Vec<ConfigValue> = sidebar
             .get("tools")
             .and_then(|t| t.as_array())
-            .map(|a| a.to_vec())
-            .unwrap_or_default();
+            .map_or_default(|a| a.to_vec());
         existing.extend(tools);
         sidebar.insert_path(&["tools"], ConfigValue::new_array(existing, gen_si()));
     }

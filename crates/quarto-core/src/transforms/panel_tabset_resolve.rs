@@ -278,8 +278,7 @@ fn resolve_tabset(custom: &mut CustomNode, counter: &mut u32, style: TabsetStyle
         .plain_data
         .get("actives")
         .and_then(|v| v.as_array())
-        .map(|a| a.iter().map(|v| v.as_bool().unwrap_or(false)).collect())
-        .unwrap_or_default();
+        .map_or_default(|a| a.iter().map(|v| v.as_bool().unwrap_or(false)).collect());
     let is_active = |i: usize| actives.get(i).copied().unwrap_or(i == 0);
 
     // ── Navigation <ul>, built from RawInlines with the title inlines

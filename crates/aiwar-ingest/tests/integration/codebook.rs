@@ -82,14 +82,13 @@ fn parse(text: &str) -> Codebook {
                     .split('[')
                     .nth(1)
                     .and_then(|s| s.split(']').next())
-                    .map(|s| {
+                    .map_or_default(|s| {
                         s.split(',')
                             .map(str::trim)
                             .filter(|x| !x.is_empty())
                             .map(|x| u8::from_str_radix(x, 16).expect("hex u8 adapter"))
                             .collect()
-                    })
-                    .unwrap_or_default();
+                    });
                 cb.nodes.push(Node {
                     identity,
                     family,

@@ -613,17 +613,14 @@ fn write_highlighted_codeblock<W: Write>(
     // Code annotations: the annotation pass leaves the anchor positions
     // in an attribute (`line=annotation,…`); see
     // `quarto-core/src/transforms/code_annotations.rs`.
-    let anchors: Vec<(usize, &str)> = kvs
-        .get(ANNOTATION_ANCHORS_ATTR)
-        .map(|v| {
-            v.split(',')
-                .filter_map(|pair| {
-                    let (line, number) = pair.split_once('=')?;
-                    Some((line.trim().parse().ok()?, number.trim()))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let anchors: Vec<(usize, &str)> = kvs.get(ANNOTATION_ANCHORS_ATTR).map_or_default(|v| {
+        v.split(',')
+            .filter_map(|pair| {
+                let (line, number) = pair.split_once('=')?;
+                Some((line.trim().parse().ok()?, number.trim()))
+            })
+            .collect()
+    });
     let annotated = !anchors.is_empty();
     let interactive = kvs.contains_key(ANNOTATION_INTERACTIVE_ATTR);
 

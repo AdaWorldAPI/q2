@@ -758,8 +758,7 @@ pub(crate) async fn run_session(
         requested_page
             .as_deref()
             .filter(|p| *p != "index.html")
-            .map(encode_path)
-            .unwrap_or_default()
+            .map_or_default(encode_path)
     );
     info!(%url, "starting q2 preview --static server");
     // The render loop's browser events, for the host too. Subscribed

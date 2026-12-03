@@ -675,9 +675,7 @@ fn register_shortcode_api(lua: &Lua) -> Result<()> {
 fn convert_return_value(lua: &Lua, ret: Value) -> LuaShortcodeResult {
     match ret {
         Value::Nil => LuaShortcodeResult::Error("Shortcode returned nil".to_string()),
-        Value::String(s) => {
-            LuaShortcodeResult::Text(s.to_str().map(|s| s.to_string()).unwrap_or_default())
-        }
+        Value::String(s) => LuaShortcodeResult::Text(s.to_str().map_or_default(|s| s.to_string())),
         Value::UserData(ud) => {
             if let Ok(inline) = extract_lua_inline(lua, &ud) {
                 LuaShortcodeResult::Inlines(vec![inline])

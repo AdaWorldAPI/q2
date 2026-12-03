@@ -789,8 +789,7 @@ pub fn has_extractor(extension: &str) -> bool {
 pub fn side_from_output(output: &Path, dirs: &[&Path]) -> Result<Side, String> {
     let ext = output
         .extension()
-        .map(|e| e.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
+        .map_or_default(|e| e.to_string_lossy().to_ascii_lowercase());
     if let Some(kind) = super::opr_parity_zip::zip_kind(&ext) {
         let bytes =
             std::fs::read(output).map_err(|e| format!("reading {}: {e}", output.display()))?;

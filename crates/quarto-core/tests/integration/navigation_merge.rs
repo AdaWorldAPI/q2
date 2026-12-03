@@ -98,12 +98,11 @@ fn left_hrefs(meta: &ConfigValue) -> Vec<String> {
     meta.get_path(&["navigation", "navbar"])
         .and_then(|n| n.get("left"))
         .and_then(|l| l.as_array())
-        .map(|arr| {
+        .map_or_default(|arr| {
             arr.iter()
                 .filter_map(|item| item.get("href").and_then(|v| v.as_plain_text()))
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 #[tokio::test]

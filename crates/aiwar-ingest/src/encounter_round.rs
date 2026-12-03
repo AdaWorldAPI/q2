@@ -136,8 +136,7 @@ fn parse_cypher(text: &str) -> (Vec<CypherNode>, Vec<CypherEdge>) {
                 .collect();
             let properties = caps
                 .get(3)
-                .map(|m| parse_property_block(m.as_str()))
-                .unwrap_or_default();
+                .map_or_default(|m| parse_property_block(m.as_str()));
             // Resolve the identity; treat empty and the pandas missing-data
             // marker `nan` (444 `SchemaValue {value:'nan'}` lines in the harvest)
             // as NO identity — skip, so they never become a phantom hub node.
@@ -164,8 +163,7 @@ fn parse_cypher(text: &str) -> (Vec<CypherNode>, Vec<CypherEdge>) {
         // 2. Statement-trailing SET clause (edge properties via `SET r.k = v`).
         let set_props = set_re
             .captures(stmt)
-            .map(|c| parse_set_clause(&c[1]))
-            .unwrap_or_default();
+            .map_or_default(|c| parse_set_clause(&c[1]));
 
         // 3. Relationships — resolve BOTH endpoints through the binding map; an
         //    edge whose endpoints don't resolve is SKIPPED (never emitted as a
@@ -175,8 +173,7 @@ fn parse_cypher(text: &str) -> (Vec<CypherNode>, Vec<CypherEdge>) {
             let rel_type = caps[3].to_string();
             let mut properties = caps
                 .get(4)
-                .map(|m| parse_property_block(m.as_str()))
-                .unwrap_or_default();
+                .map_or_default(|m| parse_property_block(m.as_str()));
             let tvar = &caps[5];
             let (Some(source), Some(target)) = (var_id.get(svar), var_id.get(tvar)) else {
                 continue;
@@ -222,8 +219,7 @@ fn parse_property_block(block: &str) -> HashMap<String, String> {
             .get(2)
             .or(caps.get(3))
             .or(caps.get(4))
-            .map(|m| m.as_str().to_string())
-            .unwrap_or_default();
+            .map_or_default(|m| m.as_str().to_string());
         props.insert(key, value);
     }
     props
@@ -241,8 +237,7 @@ fn parse_set_clause(clause: &str) -> HashMap<String, String> {
             .get(2)
             .or(caps.get(3))
             .or(caps.get(4))
-            .map(|m| m.as_str().to_string())
-            .unwrap_or_default();
+            .map_or_default(|m| m.as_str().to_string());
         props.insert(key, value);
     }
     props

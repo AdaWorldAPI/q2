@@ -900,10 +900,9 @@ fn format_outputs_with(
                 let text = match cell_output {
                     CellOutput::Stream { text, .. } => text.clone(),
                     CellOutput::ExecuteResult { data, .. }
-                    | CellOutput::DisplayData { data, .. } => data
-                        .get("text/plain")
-                        .map(extract_text_content)
-                        .unwrap_or_default(),
+                    | CellOutput::DisplayData { data, .. } => {
+                        data.get("text/plain").map_or_default(extract_text_content)
+                    }
                     CellOutput::Error { .. } => String::new(),
                 };
                 let text = output_text(&text, options.keeps_engine_text());

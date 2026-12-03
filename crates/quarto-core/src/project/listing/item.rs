@@ -429,18 +429,15 @@ fn prose_value<'a>(li: &'a ListingItemInfo, key: &str) -> Option<&'a Inlines> {
 /// Absolute URLs and `data:` URIs pass through unchanged; a leading
 /// `/` anchors at the project root (see [`rebase_image_from_dir`]).
 fn rebase_image(src: &str, source_path: &Path) -> String {
-    let dir = source_path
-        .parent()
-        .map(|d| {
-            d.components()
-                .filter_map(|c| match c {
-                    std::path::Component::Normal(os) => os.to_str(),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-                .join("/")
-        })
-        .unwrap_or_default();
+    let dir = source_path.parent().map_or_default(|d| {
+        d.components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(os) => os.to_str(),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("/")
+    });
     rebase_image_from_dir(src, &dir)
 }
 

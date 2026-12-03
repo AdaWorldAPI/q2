@@ -457,9 +457,7 @@ fn run_bundler(
         eprint!("{stderr}");
     }
     if !result.status.success() {
-        let hint = explain_failure(&stderr, source)
-            .map(|h| format!("\n{h}"))
-            .unwrap_or_default();
+        let hint = explain_failure(&stderr, source).map_or_default(|h| format!("\n{h}"));
         bail!(
             "The bundler exited with status {}. Check the TypeScript source for errors.{hint}",
             result.status

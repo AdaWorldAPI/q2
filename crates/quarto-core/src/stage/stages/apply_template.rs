@@ -198,13 +198,12 @@ impl PipelineStage for ApplyTemplateStage {
         let partial_paths: Vec<PathBuf> = metadata
             .get("template-partials")
             .and_then(|v| v.as_array())
-            .map(|arr| {
+            .map_or_default(|arr| {
                 arr.iter()
                     .filter_map(|v| crate::config_paths::resolve_config_path(v, &path_ctx))
                     .filter_map(|r| r.file())
                     .collect()
-            })
-            .unwrap_or_default();
+            });
 
         // bd-xdnk: thread the document's `SourceContext` through template
         // compilation so doctemplate diagnostics (Q-10-2 Undefined variable

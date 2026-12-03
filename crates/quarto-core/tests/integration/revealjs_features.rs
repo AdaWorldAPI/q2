@@ -734,9 +734,7 @@ const MATH_DECK_BODY: &str = "## Inline\n\nInline $e^{i\\pi}+1=0$ here.\n\n\
      $$\\int_0^1 x^2\\,dx = \\frac13$$ {#eq-one}\n\n## Later\n\nSee @eq-one.\n";
 
 fn math_deck(method: Option<&str>) -> String {
-    let method_line = method
-        .map(|m| format!("html-math-method: {m}\n"))
-        .unwrap_or_default();
+    let method_line = method.map_or_default(|m| format!("html-math-method: {m}\n"));
     render_revealjs(&format!(
         "---\nformat: revealjs\n{method_line}---\n\n{MATH_DECK_BODY}"
     ))

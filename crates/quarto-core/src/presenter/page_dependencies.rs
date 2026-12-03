@@ -359,8 +359,7 @@ mod tests {
     fn expected_head(f: &Value) -> Vec<String> {
         f["expected"]["head"]
             .as_str()
-            .map(|h| vec![h.to_string()])
-            .unwrap_or_default()
+            .map_or_default(|h| vec![h.to_string()])
     }
 
     fn expected_hoisted(f: &Value) -> BTreeMap<String, BTreeSet<usize>> {

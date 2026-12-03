@@ -92,12 +92,11 @@ fn whole_corpus_compiles_with_typst() {
             .find_map(|l| l.split("corpus.typ:").nth(1))
             .and_then(|rest| rest.split(':').next())
             .and_then(|n| n.parse::<usize>().ok())
-            .map(|line| {
+            .map_or_default(|line| {
                 // Header is line 1; fixture i occupies lines 2i+2 (comment) and 2i+3 (math).
                 let i = line.saturating_sub(2) / 2;
                 lines.get(i).cloned().unwrap_or_default()
-            })
-            .unwrap_or_default();
+            });
         panic!(
             "typst rejected the corpus (first failure in fixture {fixture:?}):\n{stderr}\n(document at {})",
             path.display()

@@ -196,8 +196,7 @@ fn replay_stored_outputs(
                 .location()
                 .and_then(|loc| describe_location(loc, 0, ctx))
                 .or_else(|| describe_location(&body_source, 0, ctx))
-                .map(|l| format!(" at {l}"))
-                .unwrap_or_default();
+                .map_or_default(|l| format!(" at {l}"));
             ExecutionError::execution_failed(
                 "ipynb",
                 format!("cell options are not valid YAML{at}: {e}"),

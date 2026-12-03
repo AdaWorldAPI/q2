@@ -1297,8 +1297,7 @@ fn write_record_file(
 fn intermediate_filename(source_path: &std::path::Path, engine_name: &str) -> String {
     let stem = source_path
         .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|s| s.to_string_lossy().into_owned());
     let joined = source_path.with_file_name(format!("{stem}.{engine_name}.rmarkdown"));
     quarto_util::to_forward_slashes(&joined)
 }
