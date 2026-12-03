@@ -71,10 +71,10 @@ osm-soa-bake = { path = "../../../openstreetmap-website-rs" }
 # dependency tree carries one memmap2 version, not two.
 memmap2 = "0.5"
 # S3 -> volume hydration for the OSM slab (`osm_slab_hydrate`). `object_store`
-# follows lance (lance 12 -> object_store 0.14; datafusion 54 still carries
-# 0.13 alongside it), so this adds no new transitive tree — and its `AmazonS3Builder::from_env()` reads the
+# follows lance (lance 12 -> object_store 0.14; lance 15 needs ^0.14.2;
+# datafusion 55 still carries 0.13 alongside it), so this adds no new transitive tree — and its `AmazonS3Builder::from_env()` reads the
 # AWS_* vars directly, so there is no hand-rolled SigV4 here.
-object_store = { version = "0.14", features = ["aws"] }
+object_store = { version = "0.14.2", features = ["aws"] }
 sha2 = "0.10"
 hex = "0.4"
 futures = "0.3"
@@ -98,8 +98,8 @@ arc-swap = "1.9"
 # this crate ASKS FOR. Same move lance-graph PR #931 made for `object_store`.
 # Float the patch, never `=X.0.0` (lance-graph pin rule, 2026-09-18): the
 # lance family moves in lockstep by MAJOR; lancedb picks the exact patch.
-lance = "14.*"
-arrow = { version = "58", features = ["prettyprint"] }
+lance = "15.*"
+arrow = { version = "59.3.3", features = ["prettyprint"] }
 
 
 # ── Quarto rendering pipeline ───────────────────────────────────────
