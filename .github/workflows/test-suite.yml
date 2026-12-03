@@ -668,17 +668,20 @@ jobs:
   wasm-tests:
     name: WASM Tests
     runs-on: ubuntu-latest
-    # Uses the pinned toolchain from rust-toolchain.toml, which is already a
-    # nightly with rust-src (required by -Zbuild-std) and the wasm32 target.
-    # Do NOT override with latest nightly: bd-at72 pinned the toolchain because
-    # newer nightlies SIGSEGV in LLVM ThinLTO when building this workspace for
-    # wasm32-unknown-unknown. (The E0152 duplicate-lang-item conflict between
-    # the prebuilt wasm32 sysroot and -Zbuild-std that this job originally
-    # worked around no longer reproduces on the pinned toolchain.)
+    # The wasm tests run on nightly-2026-04-28 (WASM_TOOLCHAIN), not on the
+    # stable rust-toolchain.toml pin. They need -Zbuild-std: Lua error handling
+    # in wasm-c-shim unwinds, and stable ships only a panic=abort wasm32 std.
+    # Do not move to a newer compiler: from nightly-2026-06-08 on (stable
+    # 1.100.1 included), rustc emits wasm that wasm-bindgen 0.2.108 (pinned via
+    # crates/wasm-bindgen-futures-patch) cannot process ("unknown instruction
+    # Br" in its test runner), and bd-at72 records newer nightlies crashing in
+    # wasm ThinLTO. clippy.toml's msrv keeps shared code compilable on it.
     # Same layout as the test-suite job: q2 under `q2/`, the sibling repos
     # beside it. Cargo loads every workspace member's manifest before it
     # builds anything, so `-p pampa` still needs cockpit-server's path deps
     # (../ndarray, ../openstreetmap-website-rs, ../lance-graph, ../OGAR).
+    env:
+      WASM_TOOLCHAIN: nightly-2026-04-28
     defaults:
       run:
         working-directory: q2
@@ -725,6 +728,12 @@ jobs:
             [ "$t" = "$active" ] || rustup toolchain uninstall "$t"
           done
 
+      # After the pinned-toolchain step, which uninstalls every other toolchain.
+      - name: Install the wasm nightly
+        run: |
+          rustup toolchain install "$WASM_TOOLCHAIN" --profile minimal \
+            --component rust-src --target wasm32-unknown-unknown --no-self-update
+
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
@@ -738,12 +747,12 @@ jobs:
         run: |
           CC_wasm32_unknown_unknown=clang \
           CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
-          cargo test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
+          cargo "+$WASM_TOOLCHAIN" test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
             --no-default-features --features lua-filter -Zbuild-std=std,panic_unwind,panic_abort
 
       - name: Run quarto-core WASM tests
         run: |
           CC_wasm32_unknown_unknown=clang \
           CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
-          cargo test -p quarto-core --test wasm_replay --target wasm32-unknown-unknown \
+          cargo "+$WASM_TOOLCHAIN" test -p quarto-core --test wasm_replay --target wasm32-unknown-unknown \
             -Zbuild-std=std,panic_unwind,panic_abort
