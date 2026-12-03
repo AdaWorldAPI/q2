@@ -338,8 +338,10 @@ jobs:
         id: rig-cache
         uses: actions/cache/restore@v6
         with:
-          path: .rvenv/
-          key: rig-project-${{ runner.os }}-main-fixtures-${{ hashFiles('rproj.lock') }}
+          # Action inputs resolve against $GITHUB_WORKSPACE, not the job's
+          # `working-directory: q2`, so the checkout prefix is spelled out.
+          path: q2/.rvenv/
+          key: rig-project-${{ runner.os }}-main-fixtures-${{ hashFiles('q2/rproj.lock') }}
 
       - name: Sync locked R project (main + fixtures)
         shell: bash
@@ -347,15 +349,15 @@ jobs:
           # --locked fails on a stale manifest/lock pair; --frozen would not.
           time rig proj sync --locked --group fixtures
           # Nextest starts tests from crate directories, so this must be absolute.
-          echo "$GITHUB_WORKSPACE/.rvenv/bin" >> "$GITHUB_PATH"
-          export PATH="$GITHUB_WORKSPACE/.rvenv/bin:$PATH"
+          echo "$GITHUB_WORKSPACE/q2/.rvenv/bin" >> "$GITHUB_PATH"
+          export PATH="$GITHUB_WORKSPACE/q2/.rvenv/bin:$PATH"
           Rscript -e 'cat(R.version.string, "\n"); cat(.libPaths(), sep = "\n")'
 
       - name: Save locked R project library
         if: steps.rig-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: .rvenv/
+          path: q2/.rvenv/
           key: ${{ steps.rig-cache.outputs.cache-primary-key }}
 
       # Node 24 + `npm ci`: `q2 call build-ts-extension` (used by the engine
@@ -368,6 +370,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: q2/package-lock.json
 
       - name: Install npm dependencies
         shell: bash
@@ -454,6 +457,8 @@ jobs:
           version: "0.13.7"
           python-version: "3.12"
           activate-environment: true
+          # Create and activate q2/.venv, where `uv sync` (run in q2/) puts it.
+          working-directory: q2
           # By default setup-uv prepends ~/.local/bin on Linux and macOS, where
           # rig's user-mode Rscript shim (default R, no project library)
           # shadows .rvenv/bin. Windows already defaults to a temp dir.
@@ -467,7 +472,7 @@ jobs:
           python -m ipykernel install --sys-prefix --name python3
           # The daemon resolves the selected kernel again by name. runtimelib
           # searches this single path before user kernelspecs (bd-6ecz7jt7).
-          export JUPYTER_PATH="$GITHUB_WORKSPACE/.venv/share/jupyter"
+          export JUPYTER_PATH="$GITHUB_WORKSPACE/q2/.venv/share/jupyter"
           echo "JUPYTER_PATH=$JUPYTER_PATH" >> "$GITHUB_ENV"
           jupyter --version
           jupyter kernelspec list
@@ -479,7 +484,7 @@ jobs:
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          Rscript -e 'lib <- normalizePath(file.path(Sys.getenv("GITHUB_WORKSPACE"), ".rvenv", "lib"), winslash = "/"); for (p in c("knitr", "rmarkdown", "jsonlite")) { d <- normalizePath(dirname(find.package(p)), winslash = "/"); if (d != lib) stop(p, " found in ", d, ", expected ", lib) }; cat("R project library OK:", lib, "\n")'
+          Rscript -e 'lib <- normalizePath(file.path(Sys.getenv("GITHUB_WORKSPACE"), "q2", ".rvenv", "lib"), winslash = "/"); for (p in c("knitr", "rmarkdown", "jsonlite")) { d <- normalizePath(dirname(find.package(p)), winslash = "/"); if (d != lib) stop(p, " found in ", d, ", expected ", lib) }; cat("R project library OK:", lib, "\n")'
 
       # `ci` profile + `--tests` makes a separate `cargo build` redundant.
       # `--tests` (not `--all-targets`) excludes benches — `quarto-yaml` declares
