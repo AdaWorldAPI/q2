@@ -23,7 +23,8 @@
 //!   the deployment's existing `AWS_*` contract — `AWS_ENDPOINT_URL`,
 //!   `AWS_S3_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
 //!   `AWS_DEFAULT_REGION` — the same five every other consumer of this bucket
-//!   reads. An earlier version of this module demanded `BODY_BAKE_V4_`-prefixed
+//!   reads, or the deployment's second set of the same five with a `2` suffix,
+//!   which is preferred when complete (see [`s3_env`]). An earlier version of this module demanded `BODY_BAKE_V4_`-prefixed
 //!   COPIES of all of them, which meant four duplicate secrets per deploy to
 //!   serve one artifact; that is a configuration burden, not an isolation win.
 //!   Shared read-only CREDENTIALS cannot move anything. Shared PATHS can, which
@@ -39,7 +40,7 @@
 //!
 //! ```text
 //!   S3  (durable source of truth, published by the baker — a different system)
-//!    │   $AWS_ENDPOINT_URL/$AWS_S3_BUCKET_NAME
+//!    │   $AWS_ENDPOINT_URL2/$AWS_S3_BUCKET_NAME2  (else the unsuffixed set)
 //!    │     /q2/bakes/$BODY_BAKE_V4_TAG/{$BODY_BAKE_V4_ASSET, SHA256SUMS}
 //!    ▼
 //!   volume  ($BODY_BAKE_V4_DIR, /volume01/body-v4, else temp)
@@ -212,23 +213,48 @@ struct S3Env {
 /// as the AWS-standard alias, and `"auto"` is the fallback these providers
 /// expect — the region is part of the SigV4 credential scope, not an
 /// addressing input, so it must be *some* value.
+///
+/// **Two sets, the `2` set first.** The deployments carry a second, complete
+/// object-store set with a `2` suffix (`AWS_ENDPOINT_URL2`,
+/// `AWS_S3_BUCKET_NAME2`, `AWS_ACCESS_KEY_ID2`, `AWS_SECRET_ACCESS_KEY2`,
+/// `AWS_DEFAULT_REGION2`), and the v4 body bakes are published to that
+/// bucket. The `2` set is used when all four of its required values are
+/// present; otherwise the unsuffixed set. The sets are never mixed: a key id
+/// from one set signed against the other set's bucket fails as a bad
+/// signature, which reads like a wrong secret rather than a wrong pairing.
 fn s3_env() -> Option<S3Env> {
+    s3_env_set("2").or_else(|| s3_env_set(""))
+}
+
+/// One complete object-store set, the names carrying `suffix`.
+fn s3_env_set(suffix: &str) -> Option<S3Env> {
+    let var = |name: &str| env_var_nonempty(&format!("{name}{suffix}"));
     Some(S3Env {
-        endpoint: env_var_nonempty("AWS_ENDPOINT_URL")?,
-        bucket: env_var_nonempty("AWS_S3_BUCKET_NAME")?,
-        key_id: env_var_nonempty("AWS_ACCESS_KEY_ID")?,
-        secret: env_var_nonempty("AWS_SECRET_ACCESS_KEY")?,
-        region: env_var_nonempty("AWS_DEFAULT_REGION")
-            .or_else(|| env_var_nonempty("AWS_REGION"))
+        endpoint: var("AWS_ENDPOINT_URL")?,
+        bucket: var("AWS_S3_BUCKET_NAME")?,
+        key_id: var("AWS_ACCESS_KEY_ID")?,
+        secret: var("AWS_SECRET_ACCESS_KEY")?,
+        region: var("AWS_DEFAULT_REGION")
+            .or_else(|| var("AWS_REGION"))
             .unwrap_or_else(|| "auto".to_string()),
     })
 }
 
 /// Which required v4 variables are absent, so one boot line settles it.
+///
+/// The object-store names are reported only when NEITHER set is complete,
+/// and then by their unsuffixed spelling: a complete `2` set satisfies them.
 fn missing_vars() -> Vec<&'static str> {
+    let store_ok = s3_env().is_some();
     required_vars()
         .into_iter()
-        .filter(|k| env_var_nonempty(k).is_none())
+        .filter(|k| {
+            if k.starts_with("AWS_") {
+                !store_ok && env_var_nonempty(k).is_none()
+            } else {
+                env_var_nonempty(k).is_none()
+            }
+        })
         .collect()
 }
 
@@ -579,18 +605,13 @@ mod tests {
         // `env_var_nonempty` and this fails on all five fields.
         //
         // SAFETY: single-threaded test; every variable is restored below.
-        let saved: Vec<(&str, Option<String>)> = [
-            "AWS_ENDPOINT_URL",
-            "AWS_S3_BUCKET_NAME",
-            "AWS_ACCESS_KEY_ID",
-            "AWS_SECRET_ACCESS_KEY",
-            "AWS_DEFAULT_REGION",
-        ]
-        .iter()
-        .map(|k| (*k, std::env::var(k).ok()))
-        .collect();
+        let _guard = STORE_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let saved = save_store_vars();
 
         unsafe {
+            for k in STORE_VARS {
+                std::env::remove_var(format!("{k}2"));
+            }
             std::env::set_var("AWS_ENDPOINT_URL", "\"https://example.invalid\"");
             std::env::set_var("AWS_S3_BUCKET_NAME", "\"a-bucket\"");
             std::env::set_var("AWS_ACCESS_KEY_ID", "'a-key'");
@@ -608,20 +629,121 @@ mod tests {
         unsafe { std::env::remove_var("AWS_SECRET_ACCESS_KEY") };
         assert!(s3_env().is_none(), "partial config must resolve to None");
 
+        restore_store_vars(saved);
+    }
+
+    /// Serialises the tests that rewrite the object-store variables: cargo
+    /// runs tests on parallel threads, and they share one process environment.
+    static STORE_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    const STORE_VARS: [&str; 6] = [
+        "AWS_ENDPOINT_URL",
+        "AWS_S3_BUCKET_NAME",
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_DEFAULT_REGION",
+        "AWS_REGION",
+    ];
+
+    fn save_store_vars() -> Vec<(String, Option<String>)> {
+        STORE_VARS
+            .iter()
+            .flat_map(|k| [k.to_string(), format!("{k}2")])
+            .map(|k| {
+                let v = std::env::var(&k).ok();
+                (k, v)
+            })
+            .collect()
+    }
+
+    fn restore_store_vars(saved: Vec<(String, Option<String>)>) {
         for (k, v) in saved {
-            // SAFETY: same single-threaded restore.
+            // SAFETY: single-threaded restore.
             unsafe {
                 match v {
-                    Some(v) => std::env::set_var(k, v),
-                    None => std::env::remove_var(k),
+                    Some(v) => std::env::set_var(&k, v),
+                    None => std::env::remove_var(&k),
                 }
             }
         }
     }
 
     #[test]
+    fn the_second_set_is_preferred_and_never_mixed_with_the_first() {
+        let _guard = STORE_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let saved = save_store_vars();
+        // SAFETY: single-threaded test; every variable is restored below.
+        unsafe {
+            std::env::set_var("AWS_ENDPOINT_URL", "https://one.invalid");
+            std::env::set_var("AWS_S3_BUCKET_NAME", "bucket-one");
+            std::env::set_var("AWS_ACCESS_KEY_ID", "key-one");
+            std::env::set_var("AWS_SECRET_ACCESS_KEY", "secret-one");
+            std::env::set_var("AWS_DEFAULT_REGION", "region-one");
+            std::env::set_var("AWS_ENDPOINT_URL2", "https://two.invalid");
+            std::env::set_var("AWS_S3_BUCKET_NAME2", "bucket-two");
+            std::env::set_var("AWS_ACCESS_KEY_ID2", "key-two");
+            std::env::set_var("AWS_SECRET_ACCESS_KEY2", "secret-two");
+            std::env::set_var("AWS_DEFAULT_REGION2", "region-two");
+            std::env::remove_var("AWS_REGION");
+            std::env::remove_var("AWS_REGION2");
+        }
+        // A complete second set wins, whole.
+        let cfg = s3_env().expect("both sets complete");
+        assert_eq!(
+            (
+                cfg.endpoint.as_str(),
+                cfg.bucket.as_str(),
+                cfg.key_id.as_str()
+            ),
+            ("https://two.invalid", "bucket-two", "key-two")
+        );
+        assert_eq!(
+            (cfg.secret.as_str(), cfg.region.as_str()),
+            ("secret-two", "region-two")
+        );
+
+        // An incomplete second set falls back to the first, whole: nothing of
+        // the second set may leak into the first set's client.
+        unsafe { std::env::remove_var("AWS_SECRET_ACCESS_KEY2") };
+        let cfg = s3_env().expect("first set complete");
+        assert_eq!(
+            (
+                cfg.endpoint.as_str(),
+                cfg.bucket.as_str(),
+                cfg.key_id.as_str()
+            ),
+            ("https://one.invalid", "bucket-one", "key-one")
+        );
+        assert_eq!(
+            (cfg.secret.as_str(), cfg.region.as_str()),
+            ("secret-one", "region-one")
+        );
+
+        // Only the second set, complete: no object-store name is reported missing.
+        unsafe {
+            std::env::set_var("AWS_SECRET_ACCESS_KEY2", "secret-two");
+            for k in STORE_VARS {
+                std::env::remove_var(k);
+            }
+        }
+        assert_eq!(s3_env().expect("second set complete").bucket, "bucket-two");
+        assert!(
+            missing_vars().iter().all(|k| !k.starts_with("AWS_")),
+            "a complete second set satisfies the object-store requirement"
+        );
+
+        // Neither set complete: the unsuffixed names are reported.
+        unsafe { std::env::remove_var("AWS_ENDPOINT_URL2") };
+        assert!(s3_env().is_none());
+        assert!(missing_vars().contains(&"AWS_ENDPOINT_URL"));
+
+        restore_store_vars(saved);
+    }
+
+    #[test]
     fn the_region_falls_back_without_inventing_an_endpoint() {
         // SAFETY: single-threaded test; restored below.
+        let _guard = STORE_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let saved = (
             std::env::var("AWS_DEFAULT_REGION").ok(),
             std::env::var("AWS_REGION").ok(),
