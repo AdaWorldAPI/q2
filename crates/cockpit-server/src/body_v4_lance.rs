@@ -118,7 +118,12 @@ fn concept_rows(wire: &[u8]) -> Result<Vec<u8>, String> {
     };
 
     let mut rows = vec![0u8; nc * NODE_ROW_STRIDE];
-    for (i, row) in rows.chunks_exact_mut(NODE_ROW_STRIDE).enumerate() {
+    for (i, row) in rows
+        .as_chunks_mut::<NODE_ROW_STRIDE>()
+        .0
+        .iter_mut()
+        .enumerate()
+    {
         row[0..16].copy_from_slice(&wire[key + 16 * i..key + 16 * (i + 1)]);
         if let Some(e) = edges {
             row[16..32].copy_from_slice(&wire[e + 16 * i..e + 16 * (i + 1)]);
@@ -187,7 +192,7 @@ pub async fn lower(root: &Path, sha: &str, gz: &[u8]) -> Result<(), String> {
         DataType::FixedSizeBinary(NODE_ROW_STRIDE as i32),
         false,
     )]));
-    let nodes = FixedSizeBinaryArray::try_from_iter(rows.chunks_exact(NODE_ROW_STRIDE))
+    let nodes = FixedSizeBinaryArray::try_from_iter(rows.as_chunks::<NODE_ROW_STRIDE>().0.iter())
         .map_err(|e| format!("node column: {e}"))?;
     let batch = RecordBatch::try_new(node_schema, vec![Arc::new(nodes)])
         .map_err(|e| format!("node batch: {e}"))?;
