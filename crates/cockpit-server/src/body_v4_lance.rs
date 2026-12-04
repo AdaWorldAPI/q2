@@ -146,6 +146,16 @@ fn gunzip(gz: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// The first [`HEADER`] bytes of the decompressed wire, without decompressing
+/// the rest: a reopen needs only the concept count.
+fn gunzip_header(gz: &[u8]) -> Result<Vec<u8>, String> {
+    let mut head = vec![0u8; HEADER];
+    flate2::read::GzDecoder::new(gz)
+        .read_exact(&mut head)
+        .map_err(|e| format!("gunzip header: {e}"))?;
+    Ok(head)
+}
+
 /// Write one batch as a fresh dataset at `dest`, through a `.part` directory.
 async fn write_dataset(dest: &Path, batch: RecordBatch) -> Result<(), String> {
     let part = dest.with_extension("part");
@@ -235,7 +245,7 @@ pub async fn open(root: &Path, sha: &str) -> Option<Lowered> {
         if got != sha {
             return Err(format!("blob digest {got} does not match {sha}"));
         }
-        let want = concept_count(&gunzip(&blob)?)?;
+        let want = concept_count(&gunzip_header(&blob)?)?;
         let nodes: usize = read_batches(&nodes_path)
             .await?
             .iter()

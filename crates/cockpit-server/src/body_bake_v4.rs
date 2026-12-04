@@ -502,7 +502,10 @@ fn receipt_digest(dest: &Path, tag: &str) -> Option<String> {
     let receipt = std::fs::read_to_string(receipt_path(dest)).ok()?;
     let mut lines = receipt.lines();
     let (r_tag, r_sha) = (lines.next()?, lines.next()?);
-    (r_tag == tag && !r_sha.is_empty()).then(|| r_sha.to_string())
+    // A digest this code wrote is 64 hex characters; anything else is a damaged
+    // or foreign receipt, treated as absent so the copy is re-verified.
+    let well_formed = r_sha.len() == 64 && r_sha.bytes().all(|b| b.is_ascii_hexdigit());
+    (r_tag == tag && well_formed).then(|| r_sha.to_string())
 }
 
 /// True when `dest` exists, its receipt names `tag`, and the file still hashes
@@ -673,6 +676,13 @@ mod tests {
             !verified_on_volume(&dest, "tag-b"),
             "a receipt for another tag must send the deploy back to the store"
         );
+
+        // A damaged receipt (here, a digest ending in a multibyte character)
+        // is not a receipt: it must neither verify nor reach a digest slice.
+        std::fs::write(receipt_path(&dest), "tag-a\naaaaaaaaaaaaaaa\u{e9}\n").unwrap();
+        assert_eq!(receipt_digest(&dest, "tag-a"), None);
+        assert!(!verified_on_volume(&dest, "tag-a"));
+        write_receipt(&dest, "tag-a", &sha);
 
         // The file changes after it verified: the receipt must not cover it.
         std::fs::write(&dest, b"truncated").unwrap();
