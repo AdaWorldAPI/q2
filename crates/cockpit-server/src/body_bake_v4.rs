@@ -334,15 +334,12 @@ fn sha256_file(path: &Path) -> std::io::Result<String> {
 /// Never panics, never publishes an unverified path, and never touches any
 /// other route's artifacts. Called once at boot, before the listener binds.
 pub async fn ensure_local() {
-    let missing = missing_vars();
-    if !missing.is_empty() {
+    let Some((tag, asset)) = coordinates() else {
+        let missing = missing_vars();
         tracing::info!(
             missing = %missing.join(", "),
             "{LABEL}: not configured — /api/bake/v4 answers 503; /helix is unaffected"
         );
-        return;
-    }
-    let Some((tag, asset)) = coordinates() else {
         return;
     };
 
@@ -353,6 +350,27 @@ pub async fn ensure_local() {
     }
     let dest = dir.join(&asset);
 
+    // The volume first. S3 is the hydration source only: a copy that already
+    // verified once is checked against the receipt written beside it then, and
+    // served without contacting the object store at all.
+    if verified_on_volume(&dest, &tag) {
+        tracing::info!(
+            path = %dest.display(), %tag,
+            "{LABEL}: volume copy matches its receipt; object store not contacted"
+        );
+        publish(dest);
+        return;
+    }
+
+    let missing = missing_vars();
+    if !missing.is_empty() {
+        tracing::warn!(
+            missing = %missing.join(", "),
+            "{LABEL}: no verified copy on the volume and no object store to hydrate from; \
+             /api/bake/v4 answers 503"
+        );
+        return;
+    }
     let Some(store) = build_store() else {
         return;
     };
@@ -369,6 +387,7 @@ pub async fn ensure_local() {
         match sha256_file(&dest) {
             Ok(got) if got == want => {
                 tracing::info!(path = %dest.display(), "{LABEL}: cache hit, checksum verified");
+                write_receipt(&dest, &tag, &want);
                 publish(dest);
                 return;
             }
@@ -381,6 +400,7 @@ pub async fn ensure_local() {
         }
         // Delete BEFORE the retry. If the retry also fails, an unverified file
         // must not be left where anything could pick it up.
+        let _ = std::fs::remove_file(receipt_path(&dest));
         if let Err(e) = std::fs::remove_file(&dest) {
             tracing::error!(error = %e, "{LABEL}: cannot remove the bad cached copy; refusing");
             return;
@@ -389,7 +409,61 @@ pub async fn ensure_local() {
 
     if download_verified(&store, &prefix, &asset, &dest, &want).await {
         tracing::info!(path = %dest.display(), %tag, "{LABEL}: hydrated and verified");
+        write_receipt(&dest, &tag, &want);
         publish(dest);
+    }
+}
+
+/// Where the receipt for `dest` lives: beside it, same name plus `.verified`.
+fn receipt_path(dest: &Path) -> PathBuf {
+    let mut name = dest.as_os_str().to_owned();
+    name.push(".verified");
+    PathBuf::from(name)
+}
+
+/// Record that `dest` verified against the published digest for `tag`.
+///
+/// Written only AFTER a successful verification, through a temporary file and a
+/// rename, so a receipt never describes a file that did not verify. A failure
+/// to write it is logged and costs only the next boot's S3 round trip.
+fn write_receipt(dest: &Path, tag: &str, sha: &str) {
+    let path = receipt_path(dest);
+    let tmp = path.with_extension("verified.part");
+    let body = format!("{tag}\n{sha}\n");
+    let result = std::fs::write(&tmp, body).and_then(|()| std::fs::rename(&tmp, &path));
+    if let Err(e) = result {
+        let _ = std::fs::remove_file(&tmp);
+        tracing::warn!(path = %path.display(), error = %e, "{LABEL}: cannot write receipt");
+    }
+}
+
+/// True when `dest` exists, its receipt names `tag`, and the file still hashes
+/// to the digest in that receipt.
+///
+/// The re-hash is the point: a receipt alone would wave through a file that was
+/// truncated or overwritten after it verified. A receipt for another tag means
+/// the deploy now wants a different bake, which must come from the store.
+fn verified_on_volume(dest: &Path, tag: &str) -> bool {
+    let Ok(receipt) = std::fs::read_to_string(receipt_path(dest)) else {
+        return false;
+    };
+    let mut lines = receipt.lines();
+    let (Some(r_tag), Some(r_sha)) = (lines.next(), lines.next()) else {
+        return false;
+    };
+    if r_tag != tag || r_sha.is_empty() || !dest.is_file() {
+        return false;
+    }
+    match sha256_file(dest) {
+        Ok(got) if got == r_sha => true,
+        Ok(got) => {
+            tracing::warn!(%got, want = %r_sha, "{LABEL}: volume copy no longer matches its receipt");
+            false
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "{LABEL}: cannot hash volume copy");
+            false
+        }
     }
 }
 
@@ -509,6 +583,38 @@ mod tests {
         // A name that is only ALMOST traversal must still pass, or the guard
         // fires on everything and discriminates nothing.
         assert!(is_safe_name("v4.1"));
+    }
+
+    #[test]
+    fn a_receipted_volume_copy_is_trusted_only_while_it_still_matches() {
+        let dir = std::env::temp_dir().join(format!("q2-v4-receipt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("body.soa.gz");
+
+        // No file, no receipt: the store has to be asked.
+        assert!(!verified_on_volume(&dest, "tag-a"));
+
+        std::fs::write(&dest, b"verified bytes").unwrap();
+        let sha = sha256_file(&dest).unwrap();
+        // A file without a receipt never verified as far as this boot knows.
+        assert!(!verified_on_volume(&dest, "tag-a"));
+
+        write_receipt(&dest, "tag-a", &sha);
+        assert!(
+            verified_on_volume(&dest, "tag-a"),
+            "receipted copy is served from the volume"
+        );
+        assert!(
+            !verified_on_volume(&dest, "tag-b"),
+            "a receipt for another tag must send the deploy back to the store"
+        );
+
+        // The file changes after it verified: the receipt must not cover it.
+        std::fs::write(&dest, b"truncated").unwrap();
+        assert!(!verified_on_volume(&dest, "tag-a"));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
