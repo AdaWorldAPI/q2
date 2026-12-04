@@ -1,0 +1,41 @@
+[package]
+name = "q2-ndarray"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.0"
+description = "SIMD-accelerated N-dimensional arrays for Quarto graph notebooks"
+
+[features]
+# By default, pull in the full ndarray fork with SIMD optimizations.
+# Commercial users who cannot use the fork can disable default features
+# to get a pure-Rust scalar fallback with no external ndarray dependency.
+#
+# Usage:
+#   Default (SIMD):  q2-ndarray = { path = "..." }
+#   Fallback:        q2-ndarray = { path = "...", default-features = false }
+default = ["ndarray-simd"]
+
+# Full ndarray fork with AVX-512/AVX2/scalar SIMD dispatch
+ndarray-simd = ["dep:ndarray"]
+
+# Optional BLAS backend (requires system BLAS library)
+blas = ["ndarray-simd", "ndarray/blas"]
+
+# Parallel iterators via rayon
+rayon = ["ndarray-simd", "ndarray/rayon"]
+
+# Multi-threaded matrix multiplication (no external BLAS needed)
+matrixmultiply-threading = ["ndarray-simd", "ndarray/matrixmultiply-threading"]
+
+# All HPC features bundled
+hpc = ["ndarray-simd", "blas", "rayon", "matrixmultiply-threading"]
+
+[dependencies]
+# The REAL AdaWorldAPI/ndarray fork — the SAME local checkout lance-graph compiles
+# (it reaches it as `../../../ndarray`; from here that is `../../../../ndarray`).
+# Not a second git@master clone: a git source would recursively fetch ndarray's
+# `crates/burn/upstream` submodule (AdaWorldAPI/burn.git) — an ML framework the
+# ndarray workspace `exclude`s and never builds — and would resolve a DISTINCT
+# ndarray crate from lance-graph's path copy, so one binary would carry two
+# ndarrays. The path makes both consumers unify on the one updated fork.
+ndarray = { path = "../../../../ndarray", optional = true }

@@ -47,11 +47,74 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     name: Run test suite (${{ matrix.os }})
-    if: github.repository == 'quarto-dev/q2'
-    
+
+    # This job compiles and runs PR-controlled code — build scripts and proc
+    # macros execute arbitrary code at build time — so it takes the least token
+    # that does the work. Nothing here writes to the repository: the only
+    # post-checkout git use is `git ls-files` / `git log` in the mtime step,
+    # both purely local.
+    permissions:
+      contents: read
+
+    # Every `run:` step works inside the q2 checkout; the sibling repos below
+    # are checked out beside it, which is the layout the path-deps expect.
+    defaults:
+      run:
+        working-directory: q2
+
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
+        with:
+          path: q2
+          # `actions/checkout`'s default is `true`, which leaves the token in a
+          # git credential file the compiled PR code could reach. No step needs
+          # it after the clone.
+          persist-credentials: false
+
+      # Sibling checkouts — REQUIRED, not optional. This workspace does not
+      # resolve without them, so `cargo metadata` (and therefore every cargo
+      # command, including the fmt gate) fails before it starts:
+      #
+      #   crates/cockpit-server  -> ../../../openstreetmap-website-rs  (osm-soa-bake)
+      #   crates/stubs/q2-ndarray -> ../../../../ndarray               (optional dep;
+      #                              cargo still resolves the path)
+      #   [patch."…/lance-graph"] -> ../lance-graph/crates/lance-graph-contract
+      #   [patch."…/OGAR"]        -> ../OGAR/crates/{ogar-vocab,ogar-class-view,
+      #                              ogar-ontology,ogar-adapter-surrealql}
+      #   lance-graph's own members -> ../shakmaty (see that checkout below)
+      #
+      # All five are public, so the default token clones them — the same
+      # pattern bake-osm.yml already uses for ndarray + lance-graph. Each takes
+      # its own default branch (note ndarray's is `master`, not `main`).
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/openstreetmap-website-rs
+          path: openstreetmap-website-rs
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/ndarray
+          path: ndarray
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/lance-graph
+          path: lance-graph
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/OGAR
+          path: OGAR
+          persist-credentials: false
+      # lance-graph's member hidden-state-twins-probe path-depends on
+      # ../../../shakmaty/shakmaty, and cargo loads lance-graph's whole
+      # workspace when it reads lance-graph-contract.
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/shakmaty
+          path: shakmaty
+          persist-credentials: false
 
       # Fix mtimes IMMEDIATELY after checkout, before anything else
       - name: Restore file modification times
@@ -97,6 +160,8 @@ jobs:
           # action's prebuilts each run, which is cheap (~1-2s).
           cache-bin: false
           shared-key: "rust-test-suite"
+          # The workspace is no longer at the repo root — see `path: q2` above.
+          workspaces: q2
 
       # Cache cargo-nextest and insta separately to avoid reinstalling
       - name: Install nextest
@@ -190,6 +255,23 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install minisign
 
+      # `lance-encoding` (pulled in transitively by the cockpit-server ->
+      # lance/lancedb tree) compiles `.proto` files in its build script, so
+      # `protoc` has to exist before any cargo command that builds it. On Debian
+      # `protobuf-compiler` ships the binary but NOT the well-known includes
+      # (`google/protobuf/*.proto`); `libprotobuf-dev` carries those, and
+      # without it the build fails on a missing import rather than a missing
+      # binary. Both packages, deliberately.
+      - name: Set up protoc (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: sudo apt-get install -y protobuf-compiler libprotobuf-dev
+
+      - name: Set up protoc (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: brew install protobuf
+
       # Free disk space on Linux runners (14 GB SSD is tight for Rust monorepo).
       # `remove_tool_cache: true` is safe — no step in this job uses /opt/hostedtoolcache/
       # (setup-node runs after this step). See claude-notes/2026-04-28-ci-disk-space-and-profile-ci.md.
@@ -265,8 +347,10 @@ jobs:
         id: rig-cache
         uses: actions/cache/restore@v6
         with:
-          path: .rvenv/
-          key: rig-project-${{ runner.os }}-main-fixtures-${{ hashFiles('rproj.lock') }}
+          # Action inputs resolve against $GITHUB_WORKSPACE, not the job's
+          # `working-directory: q2`, so the checkout prefix is spelled out.
+          path: q2/.rvenv/
+          key: rig-project-${{ runner.os }}-main-fixtures-${{ hashFiles('q2/rproj.lock') }}
 
       - name: Sync locked R project (main + fixtures)
         shell: bash
@@ -274,15 +358,15 @@ jobs:
           # --locked fails on a stale manifest/lock pair; --frozen would not.
           time rig proj sync --locked --group fixtures
           # Nextest starts tests from crate directories, so this must be absolute.
-          echo "$GITHUB_WORKSPACE/.rvenv/bin" >> "$GITHUB_PATH"
-          export PATH="$GITHUB_WORKSPACE/.rvenv/bin:$PATH"
+          echo "$GITHUB_WORKSPACE/q2/.rvenv/bin" >> "$GITHUB_PATH"
+          export PATH="$GITHUB_WORKSPACE/q2/.rvenv/bin:$PATH"
           Rscript -e 'cat(R.version.string, "\n"); cat(.libPaths(), sep = "\n")'
 
       - name: Save locked R project library
         if: steps.rig-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: .rvenv/
+          path: q2/.rvenv/
           key: ${{ steps.rig-cache.outputs.cache-primary-key }}
 
       # Node 24 + `npm ci`: `q2 call build-ts-extension` (used by the engine
@@ -295,6 +379,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: q2/package-lock.json
 
       - name: Install npm dependencies
         shell: bash
@@ -303,9 +388,29 @@ jobs:
       # Formatting gate (before build to fail fast). rustfmt and clippy are
       # orthogonal — clippy can pass on code rustfmt would rewrite — so a fmt
       # check is needed to stop external PRs landing unformatted code. No
-      # `rustfmt.toml` in-tree → nightly defaults (the toolchain set up above),
-      # matching the local `cargo fmt` post-edit hook. Linux-only: formatting is
-      # platform-independent, so running it once is enough.
+      # `rustfmt.toml` in-tree → the defaults of whichever rustfmt runs, and
+      # that is the one `rust-toolchain.toml` pins (1.98.1), NOT the nightly the
+      # step above installs: `dtolnay/rust-toolchain` only runs `rustup toolchain
+      # install` + `rustup default` and never exports `RUSTUP_TOOLCHAIN`, so the
+      # override file wins for every cargo invocation inside the checkout. That
+      # also matches the local `cargo fmt` post-edit hook. Linux-only:
+      # formatting is platform-independent, so running it once is enough.
+      #
+      # Measured, and worth knowing before it surprises someone: with the
+      # siblings present, `--all` reformats their sources too, so a sibling repo
+      # has to be rustfmt-clean for this gate to pass. Confirmed for BOTH a
+      # direct path-dep (`openstreetmap-website-rs/src/{chains,codebook}.rs`)
+      # and a crate reached through the sibling checkout
+      # (`lance-graph/crates/lance-graph-ogar/src/bridges/*.rs`, which turned
+      # this gate red on 2026-09-06 the moment an unformatted commit landed on
+      # lance-graph main).
+      #
+      # An earlier version of this comment claimed `--all` does NOT reach
+      # `[patch]`-replaced sources, generalising from one observation
+      # (`lance-graph-contract` carries drift and produced no diff). The
+      # lance-graph-ogar failure disproves the general form. What actually
+      # separates the two cases is not established — treat any sibling source
+      # as in scope until it is.
       - name: Rustfmt (check)
         if: runner.os == 'Linux'
         shell: bash
@@ -361,6 +466,8 @@ jobs:
           version: "0.13.7"
           python-version: "3.12"
           activate-environment: true
+          # Create and activate q2/.venv, where `uv sync` (run in q2/) puts it.
+          working-directory: q2
           # By default setup-uv prepends ~/.local/bin on Linux and macOS, where
           # rig's user-mode Rscript shim (default R, no project library)
           # shadows .rvenv/bin. Windows already defaults to a temp dir.
@@ -374,7 +481,7 @@ jobs:
           python -m ipykernel install --sys-prefix --name python3
           # The daemon resolves the selected kernel again by name. runtimelib
           # searches this single path before user kernelspecs (bd-6ecz7jt7).
-          export JUPYTER_PATH="$GITHUB_WORKSPACE/.venv/share/jupyter"
+          export JUPYTER_PATH="$GITHUB_WORKSPACE/q2/.venv/share/jupyter"
           echo "JUPYTER_PATH=$JUPYTER_PATH" >> "$GITHUB_ENV"
           jupyter --version
           jupyter kernelspec list
@@ -386,7 +493,7 @@ jobs:
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          Rscript -e 'lib <- normalizePath(file.path(Sys.getenv("GITHUB_WORKSPACE"), ".rvenv", "lib"), winslash = "/"); for (p in c("knitr", "rmarkdown", "jsonlite")) { d <- normalizePath(dirname(find.package(p)), winslash = "/"); if (d != lib) stop(p, " found in ", d, ", expected ", lib) }; cat("R project library OK:", lib, "\n")'
+          Rscript -e 'lib <- normalizePath(file.path(Sys.getenv("GITHUB_WORKSPACE"), "q2", ".rvenv", "lib"), winslash = "/"); for (p in c("knitr", "rmarkdown", "jsonlite")) { d <- normalizePath(dirname(find.package(p)), winslash = "/"); if (d != lib) stop(p, " found in ", d, ", expected ", lib) }; cat("R project library OK:", lib, "\n")'
 
       # `ci` profile + `--tests` makes a separate `cargo build` redundant.
       # `--tests` (not `--all-targets`) excludes benches — `quarto-yaml` declares
@@ -570,17 +677,57 @@ jobs:
   wasm-tests:
     name: WASM Tests
     runs-on: ubuntu-latest
-    # Uses the pinned toolchain from rust-toolchain.toml, which is already a
-    # nightly with rust-src (required by -Zbuild-std) and the wasm32 target.
-    # Do NOT override with latest nightly: bd-at72 pinned the toolchain because
-    # newer nightlies SIGSEGV in LLVM ThinLTO when building this workspace for
-    # wasm32-unknown-unknown. (The E0152 duplicate-lang-item conflict between
-    # the prebuilt wasm32 sysroot and -Zbuild-std that this job originally
-    # worked around no longer reproduces on the pinned toolchain.)
+    # The wasm tests run on nightly-2026-04-28 (WASM_TOOLCHAIN), not on the
+    # stable rust-toolchain.toml pin. They need -Zbuild-std: Lua error handling
+    # in wasm-c-shim unwinds, and stable ships only a panic=abort wasm32 std.
+    # Do not move to a newer compiler: from nightly-2026-06-08 on (stable
+    # 1.100.1 included), rustc emits wasm that wasm-bindgen 0.2.108 (pinned via
+    # crates/wasm-bindgen-futures-patch) cannot process ("unknown instruction
+    # Br" in its test runner), and bd-at72 records newer nightlies crashing in
+    # wasm ThinLTO. clippy.toml's msrv keeps shared code compilable on it.
+    # Same layout as the test-suite job: q2 under `q2/`, the sibling repos
+    # beside it. Cargo loads every workspace member's manifest before it
+    # builds anything, so `-p pampa` still needs cockpit-server's path deps
+    # (../ndarray, ../openstreetmap-website-rs, ../lance-graph, ../OGAR).
+    env:
+      WASM_TOOLCHAIN: nightly-2026-04-28
+    defaults:
+      run:
+        working-directory: q2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
+          path: q2
           fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/openstreetmap-website-rs
+          path: openstreetmap-website-rs
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/ndarray
+          path: ndarray
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/lance-graph
+          path: lance-graph
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/OGAR
+          path: OGAR
+          persist-credentials: false
+      # lance-graph's member hidden-state-twins-probe path-depends on
+      # ../../../shakmaty/shakmaty, and cargo loads lance-graph's whole
+      # workspace when it reads lance-graph-contract.
+      - uses: actions/checkout@v6
+        with:
+          repository: AdaWorldAPI/shakmaty
+          path: shakmaty
+          persist-credentials: false
 
       - name: Set up Clang
         uses: egor-tensin/setup-clang@v1
@@ -598,10 +745,17 @@ jobs:
             [ "$t" = "$active" ] || rustup toolchain uninstall "$t"
           done
 
+      # After the pinned-toolchain step, which uninstalls every other toolchain.
+      - name: Install the wasm nightly
+        run: |
+          rustup toolchain install "$WASM_TOOLCHAIN" --profile minimal \
+            --component rust-src --target wasm32-unknown-unknown --no-self-update
+
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: rust-wasm-tests
+          workspaces: q2
 
       - name: Install wasm-bindgen-cli
         run: cargo xtask dev-setup
@@ -609,13 +763,13 @@ jobs:
       - name: Run WASM tests
         run: |
           CC_wasm32_unknown_unknown=clang \
-          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
-          cargo test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
+          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
+          cargo "+$WASM_TOOLCHAIN" test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
             --no-default-features --features lua-filter -Zbuild-std=std,panic_unwind,panic_abort
 
       - name: Run quarto-core WASM tests
         run: |
           CC_wasm32_unknown_unknown=clang \
-          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
-          cargo test -p quarto-core --test wasm_replay --target wasm32-unknown-unknown \
+          CFLAGS_wasm32_unknown_unknown="-isystem ${{ github.workspace }}/q2/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
+          cargo "+$WASM_TOOLCHAIN" test -p quarto-core --test wasm_replay --target wasm32-unknown-unknown \
             -Zbuild-std=std,panic_unwind,panic_abort

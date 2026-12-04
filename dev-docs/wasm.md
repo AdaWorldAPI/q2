@@ -133,7 +133,7 @@ Run locally (Linux/macOS with LLVM):
 ```bash
 CC_wasm32_unknown_unknown=clang \
 CFLAGS_wasm32_unknown_unknown="-isystem $PWD/crates/wasm-quarto-hub-client/wasm-sysroot -fno-builtin" \
-cargo test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
+cargo +nightly-2026-04-28 test -p pampa --test wasm_lua --target wasm32-unknown-unknown \
   --no-default-features --features lua-filter -Zbuild-std=std,panic_unwind
 ```
 
@@ -150,10 +150,14 @@ instead: `CC_wasm32_unknown_unknown=/opt/homebrew/opt/llvm/bin/clang`.
 - You must use `--test wasm_lua` to select only the WASM test file.
   Running `cargo test -p pampa --target wasm32` without `--test` will fail because
   native tests can't compile for wasm32.
-- The pinned toolchain in `rust-toolchain.toml` (a nightly with `rust-src` and the
-  wasm32 target) is what both CI and local runs should use — no `RUSTUP_TOOLCHAIN`
-  override. Do not substitute a newer nightly: bd-at72 pinned the toolchain because
-  later nightlies SIGSEGV in LLVM ThinLTO when building this workspace for wasm32.
+- Wasm builds use `nightly-2026-04-28` (install it with `rust-src` and the wasm32
+  target), not the stable toolchain pinned in `rust-toolchain.toml`: `-Zbuild-std`
+  needs nightly, and stable ships only a `panic=abort` wasm32 std. CI's WASM job
+  uses the same nightly. Do not substitute a newer compiler: from
+  `nightly-2026-06-08` on (stable 1.100.1 included), rustc emits wasm that
+  wasm-bindgen 0.2.108 cannot process ("unknown instruction Br"), and bd-at72
+  records later nightlies crashing in LLVM ThinLTO for wasm32. The root
+  `clippy.toml` sets `msrv = "1.97"` so shared code stays compilable on it.
   (An earlier iteration of this setup hit E0152 duplicate-lang-item conflicts
   between the prebuilt wasm32 sysroot and `-Zbuild-std`; that no longer reproduces
   on the pinned toolchain with the prebuilt target installed.)

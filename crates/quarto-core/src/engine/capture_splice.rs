@@ -556,7 +556,7 @@ mod tests {
             };
             assert_eq!(s.text, "hello edited");
         } else {
-            panic!("expected paragraph, got {:?}", &out.blocks[0]);
+            panic!("expected paragraph, got {:?}", out.blocks[0]);
         }
         // Second block is the spliced wrapper.
         assert_eq!(first_div_marker(&out.blocks[1]), Some("X1"));
@@ -827,7 +827,7 @@ mod tests {
         if let Block::CodeBlock(cb) = &out.blocks[1] {
             assert!(cb.text.contains("EDITED"), "expected raw edited cell2");
         } else {
-            panic!("expected raw CodeBlock, got {:?}", &out.blocks[1]);
+            panic!("expected raw CodeBlock, got {:?}", out.blocks[1]);
         }
     }
 
@@ -858,7 +858,7 @@ mod tests {
                 cb.attr.1
             );
         } else {
-            panic!("expected CodeBlock, got {:?}", &out.blocks[0]);
+            panic!("expected CodeBlock, got {:?}", out.blocks[0]);
         }
     }
 
@@ -992,13 +992,13 @@ mod tests {
 
         assert_eq!(out.blocks.len(), 3);
         let Block::Div(fig) = &out.blocks[1] else {
-            panic!("expected fig div, got {:?}", &out.blocks[1]);
+            panic!("expected fig div, got {:?}", out.blocks[1]);
         };
         assert_eq!(
             first_div_marker(&fig.content[0]),
             Some("X1"),
             "nested cell must be replaced by the captured .cell wrapper; got {:?}",
-            &fig.content[0]
+            fig.content[0]
         );
     }
 
@@ -1019,7 +1019,7 @@ mod tests {
         let out = apply_capture_splice(a2, &a1, &b1, "julia-engine");
 
         let Block::Div(fig) = &out.blocks[0] else {
-            panic!("expected fig div, got {:?}", &out.blocks[0]);
+            panic!("expected fig div, got {:?}", out.blocks[0]);
         };
         assert_eq!(first_div_marker(&fig.content[0]), Some("NESTED"));
         assert_eq!(first_div_marker(&out.blocks[1]), Some("TOP"));

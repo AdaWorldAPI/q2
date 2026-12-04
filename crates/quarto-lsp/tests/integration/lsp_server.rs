@@ -4,7 +4,7 @@
 //! with it over stdio using JSON-RPC.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -104,27 +104,27 @@ impl LspTestHarness {
     }
 
     /// Get the quarto binary path.
-    /// Derives the profile directory from the test binary's own location
-    /// (`target/<profile>/deps/<test>`), so it works under any cargo profile
-    /// (`dev`, `ci`, `release`, …) without hardcoding `debug`.
+    /// Looks in each directory above the test binary for `q2`. The profile
+    /// directory (`target/<profile>/`) holds it, under any cargo profile
+    /// (`dev`, `ci`, `release`, …). Older cargo put test binaries in
+    /// `target/<profile>/deps/`, newer cargo in
+    /// `target/<profile>/build/<pkg>/<hash>/`, so the depth is not fixed.
     /// See claude-notes/2026-04-28-ci-disk-space-and-profile-ci.md.
     fn get_binary_path() -> &'static PathBuf {
         BINARY_PATH.get_or_init(|| {
-            let binary_path = std::env::current_exe()
-                .expect("current_exe failed")
-                .parent()
-                .expect("test binary has no parent dir")
-                .parent()
-                .expect("deps/ has no parent dir")
-                .join("q2")
-                .with_extension(std::env::consts::EXE_EXTENSION);
-            assert!(
-                binary_path.exists(),
-                "q2 binary not found at {:?}. Run `cargo build -p quarto` first.",
-                binary_path
-            );
-
-            binary_path
+            let test_exe = std::env::current_exe().expect("current_exe failed");
+            let file_name = Path::new("q2").with_extension(std::env::consts::EXE_EXTENSION);
+            test_exe
+                .ancestors()
+                .skip(1)
+                .map(|dir| dir.join(&file_name))
+                .find(|candidate| candidate.is_file())
+                .unwrap_or_else(|| {
+                    panic!(
+                        "q2 binary not found in any directory above {:?}. Run `cargo build -p quarto` first.",
+                        test_exe
+                    )
+                })
         })
     }
 

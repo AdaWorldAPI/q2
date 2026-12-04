@@ -854,7 +854,7 @@ print(1)
 print(1)
 ```\n";
         let (out, _) = present(text, &[(0, stdout("1\n"))], None);
-        assert_eq!(out.markdown, format!("{}", cell_md("print(1)", "1")));
+        assert_eq!(out.markdown, cell_md("print(1)", "1").clone());
     }
 
     // ── gaps and adjacent cells ─────────────────────────────────────────
