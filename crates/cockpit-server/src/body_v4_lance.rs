@@ -17,13 +17,18 @@
 //! digits of the bake's SHA-256, so a different bake lands at a different path
 //! and a present path always holds the bake its name says.
 //!
-//! - `body_v4_<fp>_nodes` — one 512-byte `NodeRow` per concept:
+//! - `body_v4_<fp>_nodes_v2` — one 512-byte `NodeRow` per concept, in the
+//!   bake's concept order:
 //!   - `key` (0..16) = the concept's key column record (classid + is_a zipper);
 //!   - `edges` (16..32) = its `EDG1` record (part_of zipper), zero when the bake
 //!     has no `EDG1` section;
-//!   - `value` (32..512): material `u8` at 0, layer `u8` at 1, label index
-//!     (4 bytes) at 4..8, centroid (12 bytes) at 8..20, vertex range (8 bytes)
-//!     at 20..28, copied byte for byte from the bake's columns; the rest zero.
+//!   - `value` (32..512) = all zero. Every byte of the value slab belongs to a
+//!     named tenant (`Meta`, `Qualia`, `Kanban`, …) whose owner writes it; the
+//!     body's geometry and labels are not tenant data, so they stay in the
+//!     wire blob and are found by row index. The first version of this module
+//!     copied them into value bytes 0..28, which are the `Meta`, `Qualia` and
+//!     `MaterializedEdges` tenants; `_v2` in the name keeps a deploy from
+//!     reopening those rows.
 //! - `body_v4_<fp>_wire` — one row, one `LargeBinary` column holding the
 //!   published `.soa.gz` bytes, which is what `/api/bake/v4` serves. Kept whole
 //!   so the client's decoder and the bake's digest stay exactly as published.
@@ -64,7 +69,7 @@ pub struct Lowered {
 fn dataset_paths(root: &Path, sha: &str) -> (PathBuf, PathBuf) {
     let fp = &sha[..sha.len().min(16)];
     (
-        root.join(format!("body_v4_{fp}_nodes")),
+        root.join(format!("body_v4_{fp}_nodes_v2")),
         root.join(format!("body_v4_{fp}_wire")),
     )
 }
@@ -94,12 +99,9 @@ fn concept_rows(wire: &[u8]) -> Result<Vec<u8>, String> {
         return Err("expected the HXFL trailer in the last 12 bytes".into());
     }
     let key = HEADER;
-    let material = key + 16 * nc;
-    let layer = material + nc;
-    let label = layer + nc;
-    let centroid = label + 4 * nc;
-    let vrange = centroid + 12 * nc;
-    let mut o = vrange + 8 * nc + 6 * nv + 6 * nv + 4 * nv + 12 * nt;
+    // key, material, layer, label, centroid, vrange, then pos, helix, row, idx.
+    let mut o =
+        key + 16 * nc + nc + nc + 4 * nc + 12 * nc + 8 * nc + 6 * nv + 6 * nv + 4 * nv + 12 * nt;
     o += 4 + rd_u32(wire, o)?; // labels_json
     o += 4 + rd_u32(wire, o)?; // materials_json
     let end = wire.len() - TRAILER;
@@ -128,12 +130,6 @@ fn concept_rows(wire: &[u8]) -> Result<Vec<u8>, String> {
         if let Some(e) = edges {
             row[16..32].copy_from_slice(&wire[e + 16 * i..e + 16 * (i + 1)]);
         }
-        let v = &mut row[32..];
-        v[0] = wire[material + i];
-        v[1] = wire[layer + i];
-        v[4..8].copy_from_slice(&wire[label + 4 * i..label + 4 * (i + 1)]);
-        v[8..20].copy_from_slice(&wire[centroid + 12 * i..centroid + 12 * (i + 1)]);
-        v[20..28].copy_from_slice(&wire[vrange + 8 * i..vrange + 8 * (i + 1)]);
     }
     Ok(rows)
 }
@@ -323,7 +319,7 @@ mod tests {
     }
 
     #[test]
-    fn each_concept_becomes_one_node_with_its_columns_in_place() {
+    fn each_concept_becomes_one_node_with_key_and_edges_and_an_empty_value() {
         let rows = concept_rows(&wire(2, true)).unwrap();
         assert_eq!(rows.len(), 2 * NODE_ROW_STRIDE);
         let r1 = &rows[NODE_ROW_STRIDE..];
@@ -337,12 +333,10 @@ mod tests {
             &[0xE1; 16],
             "edges = the concept's own EDG1 record"
         );
-        let v = &r1[32..];
-        assert_eq!((v[0], v[1]), (11, 21));
-        assert_eq!(&v[4..8], &101u32.to_le_bytes());
-        assert_eq!(&v[8..20], &[0x31; 12]);
-        assert_eq!(&v[20..28], &[0x41; 8]);
-        assert!(v[28..].iter().all(|&x| x == 0));
+        assert!(
+            r1[32..].iter().all(|&x| x == 0),
+            "the value slab is tenant space: the body writes none of it"
+        );
     }
 
     #[test]
