@@ -32,6 +32,7 @@ use tower_http::services::ServeFile;
 
 mod body_bake_v4;
 mod body_lod;
+mod body_v4_lance;
 mod clinical;
 mod codebook;
 mod dto_bridge;
@@ -477,9 +478,25 @@ async fn main() {
     // published by the hydrate, so a cached copy that failed verification and
     // whose re-download also failed leaves nothing to serve (Codex P1 on #152 —
     // the handler used to trust file existence alone).
-    let app = match body_bake_v4::verified_path() {
-        Some(p) => app.route_service("/api/bake/v4", ServeFile::new(p)),
-        None => app.route("/api/bake/v4", get(bake_v4_unavailable)),
+    //
+    // Preferred: the bytes read back from the bake's Lance datasets on the
+    // volume (see `body_v4_lance`). The verified file is the fallback for a
+    // deploy whose lowering failed.
+    let app = match (body_bake_v4::lowered_wire(), body_bake_v4::verified_path()) {
+        (Some(wire), _) => app.route(
+            "/api/bake/v4",
+            get(move || {
+                let wire = wire.clone();
+                async move {
+                    (
+                        [(axum::http::header::CONTENT_TYPE, "application/gzip")],
+                        wire,
+                    )
+                }
+            }),
+        ),
+        (None, Some(p)) => app.route_service("/api/bake/v4", ServeFile::new(p)),
+        (None, None) => app.route("/api/bake/v4", get(bake_v4_unavailable)),
     };
 
     let port: u16 = std::env::var("PORT")

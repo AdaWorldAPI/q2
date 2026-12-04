@@ -79,6 +79,18 @@ const LABEL: &str = "body bake v4";
 /// The verified artifact, published once at boot. Absent = nothing to serve.
 static VERIFIED: OnceLock<PathBuf> = OnceLock::new();
 
+/// The bake as read back from its Lance datasets, published once at boot.
+/// When present it is what the route serves; the file in [`VERIFIED`] is the
+/// fallback for a deploy whose lowering failed.
+static LOWERED: OnceLock<crate::body_v4_lance::Lowered> = OnceLock::new();
+
+/// The published bytes, as read back from Lance, or `None` when this deploy
+/// serves from the verified file (or not at all).
+#[must_use]
+pub fn lowered_wire() -> Option<axum::body::Bytes> {
+    LOWERED.get().map(|l| l.wire.clone())
+}
+
 /// The checksum-verified artifact, or `None` when this deploy has none.
 ///
 /// The ONLY accessor the request path may use. A path that exists on disk is
@@ -349,8 +361,22 @@ pub async fn ensure_local() {
         return;
     }
     let dest = dir.join(&asset);
+    let lance_root = dir.join("lance");
 
-    // The volume first. S3 is the hydration source only: a copy that already
+    // Lance first: a bake lowered on an earlier boot is reopened from its
+    // datasets, and neither the `.gz` file nor the object store is read.
+    if let Some(sha) = receipt_digest(&dest, &tag)
+        && let Some(lowered) = crate::body_v4_lance::open(&lance_root, &sha).await
+    {
+        tracing::info!(
+            nodes = lowered.nodes, %tag,
+            "{LABEL}: served from its Lance datasets; object store not contacted"
+        );
+        let _ = LOWERED.set(lowered);
+        return;
+    }
+
+    // Then the volume copy. S3 is the hydration source only: a copy that already
     // verified once is checked against the receipt written beside it then, and
     // served without contacting the object store at all.
     if verified_on_volume(&dest, &tag) {
@@ -358,7 +384,9 @@ pub async fn ensure_local() {
             path = %dest.display(), %tag,
             "{LABEL}: volume copy matches its receipt; object store not contacted"
         );
-        publish(dest);
+        if let Some(sha) = receipt_digest(&dest, &tag) {
+            lower_and_publish(dest, &lance_root, &sha).await;
+        }
         return;
     }
 
@@ -388,7 +416,7 @@ pub async fn ensure_local() {
             Ok(got) if got == want => {
                 tracing::info!(path = %dest.display(), "{LABEL}: cache hit, checksum verified");
                 write_receipt(&dest, &tag, &want);
-                publish(dest);
+                lower_and_publish(dest, &lance_root, &want).await;
                 return;
             }
             Ok(got) => {
@@ -410,8 +438,40 @@ pub async fn ensure_local() {
     if download_verified(&store, &prefix, &asset, &dest, &want).await {
         tracing::info!(path = %dest.display(), %tag, "{LABEL}: hydrated and verified");
         write_receipt(&dest, &tag, &want);
-        publish(dest);
+        lower_and_publish(dest, &lance_root, &want).await;
     }
+}
+
+/// Lower the verified file into Lance and serve the read-back; serve the file
+/// itself if the lowering or the read-back fails.
+///
+/// The read-back, not the write, decides: what is served is what a later boot
+/// would reopen, so a lowering that wrote something [`crate::body_v4_lance::open`]
+/// does not accept never becomes the served copy.
+async fn lower_and_publish(dest: PathBuf, lance_root: &Path, sha: &str) {
+    let lowered = match std::fs::read(&dest) {
+        Ok(gz) => match crate::body_v4_lance::lower(lance_root, sha, &gz).await {
+            Ok(()) => crate::body_v4_lance::open(lance_root, sha).await,
+            Err(e) => {
+                tracing::warn!(error = %e, "{LABEL}: lowering into Lance failed");
+                None
+            }
+        },
+        Err(e) => {
+            tracing::warn!(error = %e, "{LABEL}: cannot read the verified copy to lower it");
+            None
+        }
+    };
+    match lowered {
+        Some(l) => {
+            tracing::info!(nodes = l.nodes, root = %lance_root.display(), "{LABEL}: lowered into Lance");
+            let _ = LOWERED.set(l);
+        }
+        None => {
+            tracing::warn!(path = %dest.display(), "{LABEL}: serving the verified file instead");
+        }
+    }
+    publish(dest);
 }
 
 /// Where the receipt for `dest` lives: beside it, same name plus `.verified`.
@@ -437,6 +497,14 @@ fn write_receipt(dest: &Path, tag: &str, sha: &str) {
     }
 }
 
+/// The digest the receipt beside `dest` records, when it was written for `tag`.
+fn receipt_digest(dest: &Path, tag: &str) -> Option<String> {
+    let receipt = std::fs::read_to_string(receipt_path(dest)).ok()?;
+    let mut lines = receipt.lines();
+    let (r_tag, r_sha) = (lines.next()?, lines.next()?);
+    (r_tag == tag && !r_sha.is_empty()).then(|| r_sha.to_string())
+}
+
 /// True when `dest` exists, its receipt names `tag`, and the file still hashes
 /// to the digest in that receipt.
 ///
@@ -444,14 +512,10 @@ fn write_receipt(dest: &Path, tag: &str, sha: &str) {
 /// truncated or overwritten after it verified. A receipt for another tag means
 /// the deploy now wants a different bake, which must come from the store.
 fn verified_on_volume(dest: &Path, tag: &str) -> bool {
-    let Ok(receipt) = std::fs::read_to_string(receipt_path(dest)) else {
+    let Some(r_sha) = receipt_digest(dest, tag) else {
         return false;
     };
-    let mut lines = receipt.lines();
-    let (Some(r_tag), Some(r_sha)) = (lines.next(), lines.next()) else {
-        return false;
-    };
-    if r_tag != tag || r_sha.is_empty() || !dest.is_file() {
+    if !dest.is_file() {
         return false;
     }
     match sha256_file(dest) {
