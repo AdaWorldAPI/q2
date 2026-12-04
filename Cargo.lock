@@ -1984,6 +1984,7 @@ dependencies = [
  "axum 0.7.9",
  "causal-edge",
  "cpic",
+ "flate2",
  "futures",
  "futures-core",
  "hex",

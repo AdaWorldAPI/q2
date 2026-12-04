@@ -76,6 +76,8 @@ memmap2 = "0.5"
 # AWS_* vars directly, so there is no hand-rolled SigV4 here.
 object_store = { version = "0.14.2", features = ["aws"] }
 sha2 = "0.10"
+# `body_v4_lance`: gunzip the verified v4 body to lower its concepts into Lance.
+flate2.workspace = true
 hex = "0.4"
 futures = "0.3"
 # `osm_slab_hydrate::sha256_file`: advise the kernel to drop a hashed file's
