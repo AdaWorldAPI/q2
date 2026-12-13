@@ -286,12 +286,19 @@ fn search_bundle_emitted_by_default_for_website() {
         "no fragments: {files:?}"
     );
 
+    // The pagefind crate floats (no committed lock) within `^1.5.2`; the
+    // manifest records exactly the version the bundle's runtime carries.
     let entry = read_json(&project_dir.join(BUNDLE_DIR).join("pagefind-entry.json"));
-    assert_eq!(entry["version"].as_str(), Some("1.5.2"));
+    let pagefind = entry["version"].as_str().expect("entry version");
+    let parts: Vec<u64> = pagefind.split('.').map(|p| p.parse().unwrap()).collect();
+    assert!(
+        parts.len() == 3 && parts[0] == 1 && (parts[1], parts[2]) >= (5, 2),
+        "pagefind {pagefind} does not satisfy quarto-core's `1.5.2` requirement"
+    );
 
     let manifest = read_json(&project_dir.join(MANIFEST));
     assert_eq!(manifest["version"].as_u64(), Some(1));
-    assert_eq!(manifest["pagefind"].as_str(), Some("1.5.2"));
+    assert_eq!(manifest["pagefind"].as_str(), Some(pagefind));
     assert_eq!(manifest["quarto"].as_str(), Some(quarto_core::version()));
     assert_eq!(manifest["title"].as_str(), Some("Test Site"));
     assert_eq!(manifest["bundle"].as_str(), Some("pagefind/"));
