@@ -32,7 +32,7 @@ on:
       - 'ts-packages/pdf-viewer/**'
       - 'ts-packages/preview-runtime/**'
       - 'ts-packages/preview-renderer/**'
-      - 'Cargo.lock'
+      - 'crates/wasm-quarto-hub-client/Cargo.lock'
       - 'hub-client/src/pandoc/**'
       - 'hub-client/src/components/render/**'
 
@@ -89,7 +89,7 @@ jobs:
 
       - name: Install wasm-bindgen-cli
         run: |
-          VERSION=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/, ""); print; exit}' Cargo.lock)
+          VERSION=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/, ""); print; exit}' crates/wasm-quarto-hub-client/Cargo.lock)
           cargo install -f wasm-bindgen-cli --version "$VERSION"
 
       - name: Set up tree-sitter CLI (Linux)

@@ -430,7 +430,7 @@ fn sync_dir_mtimes(
             }
         };
         if current != target {
-            filetime::set_file_mtime(&path, filetime::FileTime::from_system_time(target))
+            std::fs::set_times(&path, std::fs::FileTimes::new().set_modified(target))
                 .with_context(|| format!("setting the mtime of {}", path.display()))?;
         }
     }
@@ -1037,9 +1037,9 @@ mod tests {
             write(&dest.join(rel), at(1));
         }
         let set = |root: &Path, rel: &str, secs| {
-            filetime::set_file_mtime(
+            std::fs::set_times(
                 root.join(rel),
-                filetime::FileTime::from_system_time(at(secs)),
+                std::fs::FileTimes::new().set_modified(at(secs)),
             )
             .unwrap();
         };
@@ -1093,8 +1093,11 @@ mod tests {
         write(&seed.join("spa/dist/index.html"), at(10));
         write(&dest.join("spa/dist/index.html"), at(50));
         for rel in ["spa/dist", "spa"] {
-            filetime::set_file_mtime(seed.join(rel), filetime::FileTime::from_system_time(at(10)))
-                .unwrap();
+            std::fs::set_times(
+                seed.join(rel),
+                std::fs::FileTimes::new().set_modified(at(10)),
+            )
+            .unwrap();
         }
         // A generated tree the seed has and this checkout does not.
         output("docs", "cargo:rerun-if-changed=../../docs-dist\n");

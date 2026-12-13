@@ -26,8 +26,8 @@ import { Image } from './Image';
  *
  * Rendering goes through the npm `hephaestus-svg-wasm` client — the
  * renderer-free sibling of the crate `q2 render` links, released in
- * lockstep with it (the version pin below is checked against
- * `Cargo.lock` from both sides). It is loaded on demand with a dynamic
+ * lockstep with it (the version pin below is checked against the
+ * resolved `hephaestus` crate from both sides). It is loaded on demand with a dynamic
  * import (cached promise), so plot-free documents never pay for the
  * 2.4 MB wasm; the client fetches its bundled Roboto faces on the first
  * plot and registers them with the shaper and the page. The bytes come
@@ -44,8 +44,9 @@ import { Image } from './Image';
  */
 
 /**
- * Exact-pinned npm client version. Must equal the `hephaestus` crate in
- * `Cargo.lock` — the plot-document format version is compared for
+ * Exact-pinned npm client version. Must equal the resolved `hephaestus`
+ * crate (the root `Cargo.lock` cargo generates, and the committed
+ * `crates/wasm-quarto-hub-client/Cargo.lock`) — the plot-document format version is compared for
  * equality, so a `.hep` one side reads the other must too. Locked by a
  * test on each side (`HepImage.test.tsx`, `hephaestus.rs`).
  */

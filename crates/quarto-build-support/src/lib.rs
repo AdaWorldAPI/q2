@@ -227,7 +227,10 @@ pub fn file_watch(path: &Path) -> PathBuf {
 /// build script watching the same tree may have just created it.
 fn create_backdated_dir(path: &Path) -> std::io::Result<()> {
     match std::fs::create_dir(path) {
-        Ok(()) => filetime::set_file_mtime(path, filetime::FileTime::zero()),
+        Ok(()) => std::fs::set_times(
+            path,
+            std::fs::FileTimes::new().set_modified(std::time::SystemTime::UNIX_EPOCH),
+        ),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && path.is_dir() => Ok(()),
         Err(e) => Err(e),
     }
@@ -285,8 +288,8 @@ fn zstd_level_for(profile: Option<&str>) -> i32 {
 mod tests {
     use super::*;
 
-    fn mtime(path: &Path) -> filetime::FileTime {
-        filetime::FileTime::from_last_modification_time(&std::fs::metadata(path).unwrap())
+    fn mtime(path: &Path) -> std::time::SystemTime {
+        std::fs::metadata(path).unwrap().modified().unwrap()
     }
 
     #[test]
@@ -307,7 +310,7 @@ mod tests {
         assert_eq!(dir_watch(&dist), dist);
         assert!(dist.is_dir());
         assert_eq!(std::fs::read_dir(&dist).unwrap().count(), 0);
-        assert_eq!(mtime(&dist), filetime::FileTime::zero());
+        assert_eq!(mtime(&dist), std::time::SystemTime::UNIX_EPOCH);
     }
 
     #[test]
@@ -401,19 +404,19 @@ mod tests {
         assert!(!dst.join("old-dir").exists());
 
         // An unchanged file keeps its mtime; a changed one is rewritten.
-        filetime::set_file_mtime(dst.join("index.html"), filetime::FileTime::zero()).unwrap();
-        filetime::set_file_mtime(
-            dst.join("assets").join("app.js"),
-            filetime::FileTime::zero(),
-        )
-        .unwrap();
+        let epoch = || std::fs::FileTimes::new().set_modified(std::time::SystemTime::UNIX_EPOCH);
+        std::fs::set_times(dst.join("index.html"), epoch()).unwrap();
+        std::fs::set_times(dst.join("assets").join("app.js"), epoch()).unwrap();
         std::fs::write(src.join("index.html"), "two").unwrap();
         mirror_dir(&src, &dst).unwrap();
         assert_eq!(std::fs::read(dst.join("index.html")).unwrap(), b"two");
-        assert_ne!(mtime(&dst.join("index.html")), filetime::FileTime::zero());
+        assert_ne!(
+            mtime(&dst.join("index.html")),
+            std::time::SystemTime::UNIX_EPOCH
+        );
         assert_eq!(
             mtime(&dst.join("assets").join("app.js")),
-            filetime::FileTime::zero()
+            std::time::SystemTime::UNIX_EPOCH
         );
     }
 
