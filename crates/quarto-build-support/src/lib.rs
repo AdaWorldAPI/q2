@@ -227,13 +227,22 @@ pub fn file_watch(path: &Path) -> PathBuf {
 /// build script watching the same tree may have just created it.
 fn create_backdated_dir(path: &Path) -> std::io::Result<()> {
     match std::fs::create_dir(path) {
-        Ok(()) => std::fs::set_times(
-            path,
-            std::fs::FileTimes::new().set_modified(std::time::SystemTime::UNIX_EPOCH),
-        ),
+        Ok(()) => set_mtime(path, std::time::SystemTime::UNIX_EPOCH),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && path.is_dir() => Ok(()),
         Err(e) => Err(e),
     }
+}
+
+/// Set `path`'s modification time (a file or a directory).
+///
+/// `filetime` deprecates `set_file_mtime` when compiled with Rust 1.99+,
+/// pointing at `std::fs::set_times`, which is itself only stable since 1.99.
+/// The workspace MSRV is 1.97 (`clippy.toml`: the wasm32 builds run on a 1.97
+/// nightly), so the `std` replacement is not available everywhere yet.
+/// REVISIT WHEN: the MSRV reaches 1.99; then use `std::fs::set_times`.
+#[allow(deprecated)]
+fn set_mtime(path: &Path, mtime: std::time::SystemTime) -> std::io::Result<()> {
+    filetime::set_file_mtime(path, filetime::FileTime::from_system_time(mtime))
 }
 
 /// Resolve `.` and `..` components lexically, without touching the
@@ -404,9 +413,12 @@ mod tests {
         assert!(!dst.join("old-dir").exists());
 
         // An unchanged file keeps its mtime; a changed one is rewritten.
-        let epoch = || std::fs::FileTimes::new().set_modified(std::time::SystemTime::UNIX_EPOCH);
-        std::fs::set_times(dst.join("index.html"), epoch()).unwrap();
-        std::fs::set_times(dst.join("assets").join("app.js"), epoch()).unwrap();
+        set_mtime(&dst.join("index.html"), std::time::SystemTime::UNIX_EPOCH).unwrap();
+        set_mtime(
+            &dst.join("assets").join("app.js"),
+            std::time::SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
         std::fs::write(src.join("index.html"), "two").unwrap();
         mirror_dir(&src, &dst).unwrap();
         assert_eq!(std::fs::read(dst.join("index.html")).unwrap(), b"two");

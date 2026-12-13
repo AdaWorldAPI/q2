@@ -51,5 +51,10 @@ Additions cherry-picked from a newer upstream without moving the pin
 - `memchr` in `string.h` and `iswxdigit` in `wctype.h`, from 0.1.9, for
   `tree-sitter-containerfile` (bd-z6xw3psd). Upstream 0.1.9 restructured
   these headers around link-level exports and dropped `wasm/src/`, so a
-  full re-sync is a separate job. Do **not** copy new `.c` files into `wasm/src/` — those
+  full re-sync is a separate job.
+- `strcmp` and `strncpy` in `string.h`, for `tree-sitter-sequel` 0.3.12+,
+  whose build script started compiling against these headers on wasm32
+  (0.3.11 did not). `wasm-c-shim` already exports both symbols.
+
+Do **not** copy new `.c` files into `wasm/src/` — those
 remain empty by design.
