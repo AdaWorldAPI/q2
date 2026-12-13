@@ -17,6 +17,13 @@ void *memchr(const void *src, int c, size_t n);
 
 int strncmp(const char *left, const char *right, size_t n);
 
+// Declared here for tree-sitter-sequel 0.3.12+, whose scanner calls them
+// and which (unlike 0.3.11) builds against these headers on wasm32. The
+// symbols are provided at link time by wasm-c-shim.
+int strcmp(const char *left, const char *right);
+
+char *strncpy(char *restrict dst, const char *restrict src, size_t n);
+
 size_t strlen(const char *str);
 
 #endif // TREE_SITTER_WASM_STRING_H_

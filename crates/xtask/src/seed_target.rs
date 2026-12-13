@@ -335,6 +335,19 @@ struct Synced {
     newer: usize,
 }
 
+/// Set `path`'s modification time (a file or a directory; `std` cannot set a
+/// directory's on Windows).
+///
+/// `filetime` deprecates `set_file_mtime` when compiled with Rust 1.99+,
+/// pointing at `std::fs::set_times`, which is itself only stable since 1.99.
+/// The workspace MSRV is 1.97 (`clippy.toml`: the wasm32 builds run on a 1.97
+/// nightly), so the `std` replacement is not available everywhere yet.
+/// REVISIT WHEN: the MSRV reaches 1.99; then use `std::fs::set_times`.
+#[allow(deprecated)]
+fn set_path_mtime(path: &Path, mtime: std::time::SystemTime) -> std::io::Result<()> {
+    filetime::set_file_mtime(path, filetime::FileTime::from_system_time(mtime))
+}
+
 /// Align the mtimes of `files` (relative to both checkouts) in `dest`
 /// with what cargo saw in `seed`, whose last build was at `stamp`.
 ///
@@ -430,7 +443,7 @@ fn sync_dir_mtimes(
             }
         };
         if current != target {
-            std::fs::set_times(&path, std::fs::FileTimes::new().set_modified(target))
+            set_path_mtime(&path, target)
                 .with_context(|| format!("setting the mtime of {}", path.display()))?;
         }
     }
@@ -1037,11 +1050,7 @@ mod tests {
             write(&dest.join(rel), at(1));
         }
         let set = |root: &Path, rel: &str, secs| {
-            std::fs::set_times(
-                root.join(rel),
-                std::fs::FileTimes::new().set_modified(at(secs)),
-            )
-            .unwrap();
+            set_path_mtime(&root.join(rel), at(secs)).unwrap();
         };
         for (rel, secs) in [("same/sub", 11), ("same", 12), ("lost", 13)] {
             set(&seed, rel, secs);
@@ -1093,11 +1102,7 @@ mod tests {
         write(&seed.join("spa/dist/index.html"), at(10));
         write(&dest.join("spa/dist/index.html"), at(50));
         for rel in ["spa/dist", "spa"] {
-            std::fs::set_times(
-                seed.join(rel),
-                std::fs::FileTimes::new().set_modified(at(10)),
-            )
-            .unwrap();
+            set_path_mtime(&seed.join(rel), at(10)).unwrap();
         }
         // A generated tree the seed has and this checkout does not.
         output("docs", "cargo:rerun-if-changed=../../docs-dist\n");
