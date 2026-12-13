@@ -24,7 +24,8 @@ describe('resources/typst-wasm.json pins the compiler', () => {
   });
 
   it('pins the typst-assets crate to the version Cargo.lock uses', () => {
-    const lock = readFileSync(path.join(repo, 'Cargo.lock'), 'utf8');
+    // The root Cargo.lock is not committed; the hub-client WASM crate's is.
+    const lock = readFileSync(path.join(repo, 'crates/wasm-quarto-hub-client/Cargo.lock'), 'utf8');
     const m = /name = "typst-assets"\r?\nversion = "([^"]+)"\r?\nsource = "[^"]+"\r?\nchecksum = "([0-9a-f]+)"/.exec(lock);
     expect(m?.[1]).toBe(constants.fonts_crate.version);
     expect(m?.[2]).toBe(constants.fonts_crate.crate_sha256);

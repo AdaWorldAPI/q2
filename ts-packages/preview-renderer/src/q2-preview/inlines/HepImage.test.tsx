@@ -387,7 +387,12 @@ describe('HepImage', () => {
         const pkg = JSON.parse(readFileSync(resolve(here, 'package.json'), 'utf-8'));
         expect(pkg.dependencies['hephaestus-svg-wasm']).toBe(HEPHAESTUS_SVG_WASM_VERSION);
 
-        const lock = readFileSync(resolve(here, '../../Cargo.lock'), 'utf-8');
+        // The root Cargo.lock is not committed (generated per build); the
+        // hub-client WASM crate's lock is, and it resolves the same crate.
+        const lock = readFileSync(
+            resolve(here, '../../crates/wasm-quarto-hub-client/Cargo.lock'),
+            'utf-8',
+        );
         const m = /name = "hephaestus"\r?\nversion = "([^"]+)"/.exec(lock);
         expect(m, 'hephaestus in Cargo.lock').not.toBeNull();
         expect(m![1]).toBe(HEPHAESTUS_SVG_WASM_VERSION);
