@@ -168,3 +168,10 @@ cockpit/public/iceland_dem.helix.soa.gz
 # EMPTY (0 bytes) when the crash was itself caused by a full disk, since the
 # dump write fails too; that is what produced the first one here.
 rustc-ice-*.txt
+
+# The workspaces that depend on lance-graph or ndarray commit no lock: those
+# forks (and every other git dependency) float on their latest main/master.
+/Cargo.lock
+/crates/stubs/Cargo.lock
+/geo/Cargo.lock
+/sculpt/Cargo.lock

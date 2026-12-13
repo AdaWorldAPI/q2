@@ -114,10 +114,11 @@ jobs:
         uses: taiki-e/install-action@wasm-pack
 
       # build-wasm.js verifies wasm-bindgen CLI matches the version
-      # pinned in Cargo.lock; install that exact version.
+      # pinned in the wasm crate's own Cargo.lock (the root lock is not
+      # committed); install that exact version.
       - name: Install wasm-bindgen-cli
         run: |
-          VERSION=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/, ""); print; exit}' Cargo.lock)
+          VERSION=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/, ""); print; exit}' crates/wasm-quarto-hub-client/Cargo.lock)
           echo "Installing wasm-bindgen-cli $VERSION"
           cargo install -f wasm-bindgen-cli --version "$VERSION"
 
