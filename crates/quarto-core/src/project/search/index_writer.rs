@@ -71,7 +71,8 @@ pub struct Bundle {
     pub files: Vec<BundleFile>,
     pub stats: BundleStats,
     /// The Pagefind version recorded in the bundle's
-    /// `pagefind-entry.json` (`"1.5.2"`), i.e. the index format and
+    /// `pagefind-entry.json` (the pagefind crate this build resolved,
+    /// at least `1.5.2` per `Cargo.toml`), i.e. the index format and
     /// the embedded runtime. Recorded in `manifest.json` so a
     /// federated parent can refuse to merge a child built with a
     /// different format. Empty for an empty bundle.
@@ -215,8 +216,8 @@ mod tests {
         assert!(has_file(&bundle, |p| p.starts_with("fragment/")
             && p.ends_with(".pf_fragment")));
 
-        // The entry file records the crate version we pin, so the
-        // manifest and the runtime cannot drift apart.
+        // The entry file records the crate version this build resolved,
+        // so the manifest and the runtime cannot drift apart.
         let entry = bundle
             .files
             .iter()
@@ -227,8 +228,22 @@ mod tests {
             entry["version"].as_str(),
             Some(bundle.pagefind_version.as_str())
         );
-        assert_eq!(bundle.pagefind_version, "1.5.2");
+        assert_meets_pagefind_requirement(&bundle.pagefind_version);
         assert!(entry["languages"]["en"].is_object());
+    }
+
+    /// No lock is committed, so the pagefind crate floats within the
+    /// `Cargo.toml` requirement (`1.5.2`, i.e. `^1.5.2`); a version
+    /// outside it is a resolution error, not a new release.
+    fn assert_meets_pagefind_requirement(version: &str) {
+        let parts: Vec<u64> = version
+            .split('.')
+            .map(|p| p.parse().expect("numeric pagefind version"))
+            .collect();
+        assert!(
+            parts.len() == 3 && parts[0] == 1 && (parts[1], parts[2]) >= (5, 2),
+            "pagefind {version} does not satisfy quarto-core's `1.5.2` requirement"
+        );
     }
 
     #[test]
