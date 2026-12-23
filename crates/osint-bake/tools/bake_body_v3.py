@@ -23,7 +23,7 @@ Outputs (into <out_dir>):
 
 The Rust `body` bin reads both and writes body.soa (BSO1 = V3 node table + SPM1
 block). Geometry/data: BodyParts3D, (c) The Database Center for Life Science,
-CC-BY 4.0 / CC-BY-SA 2.1 JP. Attribution shown in-view (licence requirement).
+CC Attribution 4.0 International. Attribution shown in-view (licence requirement).
 
 Usage: python3 bake_body_v3.py <scratch_dir> <out_dir> [cell_mm=0]
 """

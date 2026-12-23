@@ -37,9 +37,10 @@ Inputs (scratchpad):
   partof_inclusion_relation_list.txt + partof_element_parts.txt + partof obj
                                     -> trunk (FMA7181) envelope bbox ONLY
 
-LICENCE / ATTRIBUTION (required): BodyParts3D, (c) The Database Center for Life
-Science. CC-BY 4.0 (site) / CC-BY-SA 2.1 JP (2013 mesh files). Permissive /
-commercial-safe (unlike the VOXEL-MAN / Open-3D-Man reference atlases, CC BY-NC-ND).
+ATTRIBUTION (required by the licence, shown in-view):
+  BodyParts3D, (c) The Database Center for Life Science licensed under
+  CC Attribution 4.0 International
+Licence terms: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
 
 Outputs (cockpit/public/): torso.splat (SPL2), torso.nodes.json (+ is_a DN, tissue,
 container, identity, guid), torso.manifest.json.
@@ -54,9 +55,8 @@ import sys
 
 ISA_ROOT = "FMA62955"           # is_a root "anatomical entity"
 BUDGET_DEFAULT = 400_000
-ATTRIBUTION = ("BodyParts3D, (c) The Database Center for Life Science. "
-               "Current site licence: CC-BY 4.0; 2013 mesh files embed "
-               "CC-BY-SA 2.1 Japan.")
+ATTRIBUTION = ("BodyParts3D, (c) The Database Center for Life Science "
+               "licensed under CC Attribution 4.0 International")
 
 # ── Tissue typing by walking the is_a TYPE tree (first keyword match up the chain
 #    wins). Exact, O(1) (cached). Order = most specific first. ───────────────────
@@ -473,7 +473,7 @@ def main(scratch, out_path, budget=BUDGET_DEFAULT):
                    "scale_max": scale_max, "count": n, "nodes": nodes}, f)
     manifest = {
         "source": "BodyParts3D 4.0 (DBCLS) is_a OBJ, decimated 99%, with vn normals",
-        "license": "CC-BY 4.0 (site) / CC-BY-SA 2.1 JP (2013 files)",
+        "license": "CC Attribution 4.0 International",
         "attribution": ATTRIBUTION,
         "format": ("SPL3 (per-triangle surfels: pos 3f | normal 3i8 | rgb 3u8 | "
                    "opacity u8 | scale u8 | node_row u16 = 22 B; header f32 = "

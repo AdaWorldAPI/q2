@@ -9,8 +9,8 @@
 //
 // OPAQUE surfels (matches /torso-live): nearest surface wins, no soft-alpha fog.
 //
-// Geometry: BodyParts3D, (c) The Database Center for Life Science (CC-BY 4.0 /
-// CC-BY-SA 2.1 JP). Attribution shown in-view.
+// Geometry: BodyParts3D, (c) The Database Center for Life Science, licensed
+// under CC Attribution 4.0 International. Attribution shown in-view.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -353,7 +353,7 @@ export function TorsoMap() {
         <a href="/torso-live" style={{ color: '#7fa6c4', textDecoration: 'none' }}>live orbit →</a>
       </div>
       <div style={{ position: 'absolute', bottom: 8, left: 16, color: '#5a6b7e', fontSize: 10, pointerEvents: 'none' }}>
-        {doc?.attribution ?? 'BodyParts3D, (c) The Database Center for Life Science (CC-BY 4.0 / CC-BY-SA 2.1 JP)'}
+        {doc?.attribution ?? 'BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International'}
       </div>
     </div>
   );

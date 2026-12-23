@@ -284,7 +284,7 @@ fn main() {
     layers.sort_by_key(|&(_, v)| std::cmp::Reverse(v));
     let layers_json: String = layers.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect::<Vec<_>>().join(",");
     let manifest = format!(
-        "{{\"source\":\"BodyParts3D 4.0 (DBCLS) is_a OBJ, vertex-cluster decimated\",\"attribution\":\"BodyParts3D, (c) The Database Center for Life Science, CC-BY 4.0 / CC-BY-SA 2.1 JP\",\"format\":\"SPM1; opacity byte = LAYER id (1 skin·2 muscle·3 organ·4 skeleton·5 vessel·6 nerve·7 connective·8 other)\",\"verts\":{},\"tris\":{},\"cell_mm\":{cell_mm},\"layers\":{{{layers_json}}}}}",
+        "{{\"source\":\"BodyParts3D 4.0 (DBCLS) is_a OBJ, vertex-cluster decimated\",\"attribution\":\"BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International\",\"format\":\"SPM1; opacity byte = LAYER id (1 skin·2 muscle·3 organ·4 skeleton·5 vessel·6 nerve·7 connective·8 other)\",\"verts\":{},\"tris\":{},\"cell_mm\":{cell_mm},\"layers\":{{{layers_json}}}}}",
         pos.len(),
         tris.len()
     );

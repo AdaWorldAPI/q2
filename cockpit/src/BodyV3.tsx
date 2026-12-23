@@ -15,7 +15,8 @@
 // half (6 B/vertex, widened to f32 client-side via a 64K LUT). F16's 10-bit mantissa
 // avoids the BF16 staircase (~3 mm steps near the head). This decoder reads all three.
 //
-// Data: BodyParts3D, (c) The Database Center for Life Science, CC-BY 4.0.
+// Data: BodyParts3D, (c) The Database Center for Life Science, licensed under
+// CC Attribution 4.0 International.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -512,7 +513,7 @@ export function BodyV3() {
       </div>
 
       <div style={{ position: 'absolute', bottom: 10, left: 16, color: '#5a6b7e', font: '10px ui-monospace, monospace', maxWidth: '70%', pointerEvents: 'none' }}>
-        BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International
+        BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International
       </div>
     </div>
   );

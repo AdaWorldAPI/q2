@@ -11,7 +11,7 @@ GUID-address every mesh in that pipeline. It reuses bake_torso_splat's is_a tree
 
 Deepest-first claiming mirrors the bake: the FINEST is_a type owns each shared mesh.
 
-Source: BodyParts3D 4.0 (DBCLS). CC-BY 4.0 / CC-BY-SA 2.1 JP.
+Source: BodyParts3D 4.0 (DBCLS). CC Attribution 4.0 International.
 
 Usage: python3 export_isa_classification.py <scratch_dir> <out.json>
 """

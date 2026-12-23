@@ -24,7 +24,7 @@ Codebooks (content stores, resolved via ClassView — wire carries only the inde
   body.labels.json     [text, …]                 unique concept names
   body.materials.json  [{id,name,doppler,rgb}, …] 6 flow/solid prototypes
 
-Data: BodyParts3D 4.0 (DBCLS), CC-BY 4.0 / CC-BY-SA 2.1 JP.
+Data: BodyParts3D 4.0 (DBCLS), CC Attribution 4.0 International.
 Usage: python3 bake_body_soa.py <scratch_dir> <out_dir>
 """
 import collections

@@ -289,7 +289,7 @@ export function TorsoMesh() {
       </div>
 
       <div style={{ position: 'absolute', bottom: 10, left: 16, color: '#5a6b7e', font: '10px ui-monospace, monospace', maxWidth: '70%', pointerEvents: 'none' }}>
-        {manifest?.attribution ?? 'BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International'}
+        {manifest?.attribution ?? 'BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International'}
       </div>
     </div>
   );

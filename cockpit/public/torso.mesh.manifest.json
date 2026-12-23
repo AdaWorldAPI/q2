@@ -1,7 +1,7 @@
 {
   "source": "BodyParts3D 4.0 (DBCLS) is_a OBJ, vertex-cluster decimated, smooth normals",
-  "license": "CC-BY 4.0 (site) / CC-BY-SA 2.1 JP (2013 files)",
-  "attribution": "BodyParts3D, (c) The Database Center for Life Science. Current site licence: CC-BY 4.0; 2013 mesh files embed CC-BY-SA 2.1 Japan.",
+  "license": "CC Attribution 4.0 International",
+  "attribution": "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International",
   "format": "SPM1 (indexed triangle mesh: vert 21 B [pos 3f|normal 3i8|rgb 3u8|opacity u8|node_row u16] + tri 12 B [3x u32]); node SoA in torso.mesh.nodes.json",
   "build": "filled smooth triangle surface, is_a tissue colour, k-NN-free (mesh)",
   "concepts": 1658,

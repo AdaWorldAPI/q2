@@ -19,7 +19,8 @@ SPM1 wire (little-endian):
 Positions are normalised to [-1,1] (centre + uniform scale); orientation (x,-z,y) and
 the i8-normal dequant happen in the renderer (cockpit/driver), same as SPL3.
 
-LICENCE: BodyParts3D, (c) The Database Center for Life Science. CC-BY 4.0 / CC-BY-SA 2.1 JP.
+LICENCE: BodyParts3D, (c) The Database Center for Life Science licensed under
+CC Attribution 4.0 International.
 
 Usage: python3 bake_torso_mesh.py <scratch_dir> <out.mesh> [cell_mm]
   cell_mm: vertex-cluster cell size in source mm (smaller = more triangles). Default 3.6
@@ -213,7 +214,7 @@ def main(scratch, out_path, cell_mm=CELL_MM_DEFAULT):
                    "verts": nvert, "tris": ntri, "nodes": nodes}, f)
     manifest = {
         "source": "BodyParts3D 4.0 (DBCLS) is_a OBJ, vertex-cluster decimated, smooth normals",
-        "license": "CC-BY 4.0 (site) / CC-BY-SA 2.1 JP (2013 files)",
+        "license": "CC Attribution 4.0 International",
         "attribution": ATTRIBUTION,
         "format": ("SPM1 (indexed triangle mesh: vert 21 B [pos 3f|normal 3i8|rgb 3u8|"
                    "opacity u8|node_row u16] + tri 12 B [3x u32]); node SoA in torso.mesh.nodes.json"),

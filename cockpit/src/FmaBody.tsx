@@ -10,7 +10,8 @@
 // inferred risk chains. The reasoning is a DEMO over a small rule KB — NOT medical advice.
 //
 // Does not touch /torso, /torso-live, /torso-splat, /torso-map (#57/#58).
-// Geometry/data: BodyParts3D, (c) The Database Center for Life Science, CC-BY 4.0.
+// Geometry/data: BodyParts3D, (c) The Database Center for Life Science,
+// licensed under CC Attribution 4.0 International.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -354,7 +355,7 @@ export function FmaBody() {
 
       {error && <div style={{ position: 'absolute', top: '46%', width: '100%', textAlign: 'center', color: '#ff8095', font: '13px ui-monospace, monospace' }}>{error}</div>}
       <div style={{ position: 'absolute', bottom: 10, left: 16, color: '#5a6b7e', font: '10px ui-monospace, monospace', maxWidth: '70%', pointerEvents: 'none' }}>
-        BodyParts3D, (c) The Database Center for Life Science, CC Attribution 4.0 International · clinical reasoning is a NARS demo, not medical advice
+        BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International · clinical reasoning is a NARS demo, not medical advice
       </div>
     </div>
   );
