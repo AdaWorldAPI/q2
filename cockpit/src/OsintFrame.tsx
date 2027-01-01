@@ -156,14 +156,16 @@ const field = { background: '#111a28', color: '#d9e9f9', border: '1px solid #2a4
 
 function Search({ go }: { go: (at: number) => void }) {
   const [text, setText] = useState('');
-  const [found, setFound] = useState<Place[]>([]);
+  // What was found, and for what: nothing of an earlier question is offered under a new one.
+  const [answer, setAnswer] = useState<{ to: string; found: Place[] }>({ to: '', found: [] });
+  const found = text.trim() && answer.to === text ? answer.found : [];
   useEffect(() => {
-    if (!text.trim()) return setFound([]);
+    if (!text.trim()) return;
     const over = new AbortController();
     const soon = setTimeout(() => {
       fetch(`/api/osint/frame?find=${encodeURIComponent(text)}`, { signal: over.signal })
         .then((r) => (r.ok ? r.json() : []))
-        .then(setFound)
+        .then((found: Place[]) => setAnswer({ to: text, found }))
         .catch(() => {});
     }, 150);
     return () => {
