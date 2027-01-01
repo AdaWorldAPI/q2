@@ -199,7 +199,8 @@ function Head({ all, here, go }: { all: Bud; here: Stands; go: (to: Stands) => v
       </g>
       {/* What is around the head one is in steps back. */}
       <path d={`M${-SIDE * 2} ${-SIDE * 2}H${SIDE * 2}V${SIDE * 2}H${-SIDE * 2}ZM${HALF * 0.97} 0A${HALF * 0.97} ${HALF * 0.97} 0 1 0 ${-HALF * 0.97} 0A${HALF * 0.97} ${HALF * 0.97} 0 1 0 ${HALF * 0.97} 0Z`} fillRule="evenodd" fill="#0a0e17" />
-      {parts.map((p) => (
+      {/* As they are drawn: where two overlap, the one in front is the one meant. */}
+      {parts.slice().reverse().map((p) => (
         // The list below is the same for the keyboard and for who hears the page.
         <circle key={p.way.join('.')} className="romanesco-part" aria-hidden="true" cx={(p.x - here.x) * scale} cy={(p.y - here.y) * scale} r={p.r * scale} onClick={() => go(p)}>
           <title>{p.bud.parts ? `The family of ${p.bud.label}: ${p.bud.size}` : p.bud.label}</title>
