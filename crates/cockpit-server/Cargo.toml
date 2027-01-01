@@ -55,6 +55,8 @@ notebook-query.workspace = true
 
 # AIwar renderer — loads graph data into the engine
 aiwar-ingest = { path = "../aiwar-ingest" }
+# The OSINT graph seen from one place in it (`/osint-frame`).
+osint-frame = { path = "../osint-frame" }
 
 # CPIC pharmacogenomics — standalone crate (serde + serde_json only, NO lance
 # closure). Provides cpic::reason over the baked CPIC tables for the /cpic panel.

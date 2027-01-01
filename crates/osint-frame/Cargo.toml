@@ -1,0 +1,18 @@
+[package]
+name = "osint-frame"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+description = "What the OSINT graph looks like from one place in it: the baked OSO1 bytes, walked by helix::frame"
+
+[dependencies]
+# The walk itself. Only addresses and lengths go in.
+helix = { path = "../../../lance-graph/crates/helix" }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true
