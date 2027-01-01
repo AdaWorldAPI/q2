@@ -207,6 +207,7 @@ export function OsintFrame() {
   const at = params.get('at');
   const [frame, setFrame] = useState<Frame | null>(null);
   const [wrong, setWrong] = useState('');
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     const over = new AbortController();
     fetch(`/api/osint/frame${at === null ? '' : `?at=${encodeURIComponent(at)}`}`, { signal: over.signal })
@@ -219,7 +220,7 @@ export function OsintFrame() {
         if (!over.signal.aborted) setWrong(e.message);
       });
     return () => over.abort();
-  }, [at]);
+  }, [at, tries]);
   // Every step is an address of its own, so the browser's back goes back.
   const go = (to: number) => setParams({ at: String(to) });
   const names = new Map(frame ? [[frame.address, frame.label] as const, ...frame.around.map((n) => [n.address, n.label] as const)] : []);
@@ -232,7 +233,7 @@ export function OsintFrame() {
         </span>
         <Link to="/osint" style={{ color: '#8fc7ff', marginLeft: 'auto', fontSize: 14 }}>All of it</Link>
       </header>
-      {wrong && <p role="alert">{wrong} <Link to="/osint-frame" style={{ color: '#8fc7ff' }}>To the beginning</Link></p>}
+      {wrong && <p role="alert">{wrong} <Link to="/osint-frame" onClick={() => setTries(tries + 1)} style={{ color: '#8fc7ff' }}>To the beginning</Link></p>}
       {frame && !wrong && (
         <>
           <Disk frame={frame} go={go} />
