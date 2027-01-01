@@ -240,13 +240,24 @@ impl TestKey {
         fs::create_dir_all(dir).unwrap();
         let pub_file = dir.join("test-minisign.pub");
         let key_file = dir.join("test-minisign.key");
-        let out = Command::new(minisign_bin())
-            .args(["-G", "-W", "-f", "-p"])
-            .arg(&pub_file)
-            .arg("-s")
-            .arg(&key_file)
-            .output()
-            .unwrap();
+        let generate = |kind: &[&str]| {
+            Command::new(minisign_bin())
+                .arg("-G")
+                .args(kind)
+                .args(["-W", "-f", "-p"])
+                .arg(&pub_file)
+                .arg("-s")
+                .arg(&key_file)
+                .output()
+                .unwrap()
+        };
+        // Releases are signed with Ed25519. From version 2 on minisign
+        // makes another kind of key unless told so (and names its
+        // signatures `.minisig2`); before, it does not know `-E`.
+        let mut out = generate(&["-E"]);
+        if !out.status.success() {
+            out = generate(&[]);
+        }
         assert!(
             out.status.success(),
             "minisign -G failed: {}",
