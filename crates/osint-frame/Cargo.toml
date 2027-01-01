@@ -9,6 +9,7 @@ description = "What the OSINT graph looks like from one place in it: the baked O
 [dependencies]
 # The walk itself. Only addresses and lengths go in.
 helix = { path = "../../../lance-graph/crates/helix" }
+lance-graph-contract = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]

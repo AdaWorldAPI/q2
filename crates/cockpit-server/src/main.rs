@@ -382,6 +382,10 @@ async fn main() {
         .route("/osint.soa", get(osint_soa_handler))
         // The same graph from one place in it, for /osint-frame.
         .route("/api/osint/frame", get(osint_frame::osint_frame_handler))
+        .route(
+            "/api/osint/romanesco",
+            get(osint_frame::osint_romanesco_handler),
+        )
         // The canonical OSINT card (classid 0x0700) projected through a FieldMask —
         // the Redmine-style ViewFilter, server-side (`?mask=<bits>`, omitted = FULL).
         .route("/api/osint/card", get(osint_classview::osint_card_handler))
