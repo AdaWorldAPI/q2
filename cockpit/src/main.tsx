@@ -8,6 +8,7 @@ import { RenderPage, OrbitPage, FlightPage } from './RenderPage';
 import { OsintScene3D } from './OsintScene3D';
 import { OsintGraph } from './OsintGraph';
 import { OsintFrame } from './OsintFrame';
+import { OsintRomanesco } from './OsintRomanesco';
 import { FmaGraph } from './FmaGraph';
 import { TorsoMesh } from './TorsoMesh';
 import { TorsoSplat } from './TorsoSplat';
@@ -91,6 +92,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/osint3d" element={<OsintScene3D />} />
           {/* The same graph from one place in it; going to what lies around makes that the middle. */}
           <Route path="/osint-frame" element={<OsintFrame />} />
+          <Route path="/osint-romanesco" element={<OsintRomanesco />} />
           {/* FMA anatomy slice — part-of basin × leaf-limited global type (dual membership) */}
           <Route path="/fma" element={<FmaGraph />} />
           {/* FMA torso — real BodyParts3D anatomy. /torso-live = filled smooth triangle

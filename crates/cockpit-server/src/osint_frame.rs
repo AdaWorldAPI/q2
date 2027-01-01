@@ -1,4 +1,5 @@
-//! `/api/osint/frame` — the OSINT graph seen from one place in it, for `/osint-frame`.
+//! `/api/osint/frame` — the OSINT graph seen from one place in it, for `/osint-frame`; and `/api/osint/romanesco`, all
+//! of it.
 //!
 //! The same bytes as `/osint.soa`, walked by the `osint-frame` crate. Nothing of the graph goes to the browser but what
 //! is in view.
@@ -24,6 +25,22 @@ pub struct Asks {
     at: Option<u16>,
     /// Instead: part of a name. Answers with a list of places.
     find: Option<String>,
+}
+
+/// `GET /api/osint/romanesco` — all of it, families in families, for `/osint-romanesco`.
+pub async fn osint_romanesco_handler() -> Response {
+    static SENT: LazyLock<Option<String>> = LazyLock::new(|| {
+        let bud = GRAPH.as_ref()?.romanesco()?;
+        serde_json::to_string(&bud).ok()
+    });
+    let Some(sent) = SENT.as_ref() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let says = [
+        (header::CACHE_CONTROL, "no-cache"),
+        (header::CONTENT_TYPE, "application/json"),
+    ];
+    (says, sent.as_str()).into_response()
 }
 
 /// `GET /api/osint/frame[?at=<address>|?find=<part of a name>]`
