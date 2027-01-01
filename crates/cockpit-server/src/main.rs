@@ -40,6 +40,7 @@ mod graph_engine;
 mod mock_driver;
 mod openai;
 mod osint_classview;
+mod osint_frame;
 mod osint_gotham;
 mod osm;
 mod osm_artifact_manager;
@@ -379,6 +380,8 @@ async fn main() {
         // Pre-baked enriched OSINT SoA bytes — the 3D view (/osint3d) fetches
         // these and decodes each GUID → xyz client-side (no JSON).
         .route("/osint.soa", get(osint_soa_handler))
+        // The same graph from one place in it, for /osint-frame.
+        .route("/api/osint/frame", get(osint_frame::osint_frame_handler))
         // The canonical OSINT card (classid 0x0700) projected through a FieldMask —
         // the Redmine-style ViewFilter, server-side (`?mask=<bits>`, omitted = FULL).
         .route("/api/osint/card", get(osint_classview::osint_card_handler))

@@ -1683,6 +1683,25 @@ export function OsintGraph() {
       >
         ◳ 3D reasoning view →
       </a>
+      <a
+        href="/osint-frame"
+        style={{
+          position: 'absolute',
+          top: 50,
+          right: 16,
+          zIndex: 10,
+          fontFamily: 'monospace',
+          fontSize: 12,
+          color: '#cfe7ff',
+          background: '#112030',
+          border: '1px solid #2a4a6a',
+          borderRadius: 6,
+          padding: '6px 12px',
+          textDecoration: 'none',
+        }}
+      >
+        ◉ From one place →
+      </a>
     </div>
   );
 }
