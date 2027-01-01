@@ -1,5 +1,5 @@
 ---
-source: crates/quarto-highlight/tests/golden.rs
+source: crates/quarto-highlight/tests/integration/golden.rs
 description: "SELECT name FROM users WHERE id = 1;\n"
 ---
 [
@@ -41,7 +41,7 @@ description: "SELECT name FROM users WHERE id = 1;\n"
   [
     34,
     35,
-    "string"
+    "number"
   ],
   [
     35,
